@@ -6,6 +6,10 @@
 
 **Manifesto (6 Languages):** [English](MANIFESTO.md) · [简体中文](docs/manifesto/MANIFESTO.zh-CN.md) · [日本語](docs/manifesto/MANIFESTO.ja.md) · [한국어](docs/manifesto/MANIFESTO.ko.md) · [Español](docs/manifesto/MANIFESTO.es.md) · [Français](docs/manifesto/MANIFESTO.fr.md)
 
+**Live Demo:** [https://model-pulse-plum.vercel.app](https://model-pulse-plum.vercel.app)
+
+![ModelPulse Live Dashboard](docs/screenshots/dashboard-en.png)
+
 ---
 
 ## Why ModelPulse?

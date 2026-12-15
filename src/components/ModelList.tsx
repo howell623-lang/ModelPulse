@@ -1,11 +1,10 @@
 'use client';
 
 import { useState } from 'react';
-import { LIGHT_LABELS } from '../lib/decision.ts';
+import { UI_TEXT, type Lang } from '../lib/i18n.ts';
 import type {
   DegradationRisk,
   ModelStatusItem,
-  SpeedFeel,
   TrafficLight,
 } from '../types/status.ts';
 
@@ -15,16 +14,11 @@ interface ModelListProps {
   activeModelId: string | null;
   reportFeedback: Record<string, string>;
   reportingId: string | null;
+  lang: Lang;
   onSelectActive: (id: string) => void;
   onReportSlow: (id: string) => void;
   onReportDegraded: (id: string) => void;
 }
-
-const SPEED_LABELS: Record<SpeedFeel, string> = {
-  fast: '快',
-  medium: '中',
-  slow: '慢',
-};
 
 function dotColor(light: TrafficLight): string {
   switch (light) {
@@ -48,30 +42,31 @@ function scoreBadgeColor(light: TrafficLight): string {
   }
 }
 
-function qualityBadgeMeta(risk: DegradationRisk | undefined): {
+function qualityBadgeMeta(risk: DegradationRisk | undefined, lang: Lang): {
   label: string;
   dot: string;
   badge: string;
   panel: string;
 } {
+  const qLabels = UI_TEXT[lang].qualityLabels;
   switch (risk) {
     case 'suspected':
       return {
-        label: '疑似降智',
+        label: qLabels.suspected,
         dot: 'bg-rose-500',
         badge: 'text-rose-700 bg-rose-50 border-rose-200 hover:bg-rose-100',
         panel: 'border-rose-200/80 bg-rose-50/70 text-rose-900',
       };
     case 'watch':
       return {
-        label: '降智风险',
+        label: qLabels.watch,
         dot: 'bg-amber-500',
         badge: 'text-amber-700 bg-amber-50 border-amber-200 hover:bg-amber-100',
         panel: 'border-amber-200/80 bg-amber-50/70 text-amber-900',
       };
     default:
       return {
-        label: '智力正常',
+        label: qLabels.none,
         dot: 'bg-emerald-500',
         badge: 'text-emerald-700 bg-emerald-50 border-emerald-200 hover:bg-emerald-100',
         panel: 'border-emerald-200/80 bg-emerald-50/60 text-emerald-950',
@@ -85,16 +80,18 @@ export function ModelList({
   activeModelId,
   reportFeedback,
   reportingId,
+  lang,
   onSelectActive,
   onReportSlow,
   onReportDegraded,
 }: ModelListProps) {
   const [expandedRiskId, setExpandedRiskId] = useState<string | null>(null);
+  const t = UI_TEXT[lang];
 
   if (models.length === 0) {
     return (
       <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
-        当前筛选条件下暂无模型。
+        {t.emptyList}
       </div>
     );
   }
@@ -116,27 +113,30 @@ export function ModelList({
             <div className="min-w-0 flex-1 space-y-1">
               <div className="flex flex-wrap items-center gap-2">
                 <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${dotColor(m.light)}`} />
-                <span className="font-semibold text-slate-900">{m.name}</span>
+                <span className="font-semibold text-slate-900">
+                  {lang === 'en' ? m.shortName : m.name}
+                </span>
                 <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[11px] font-medium text-slate-600">
-                  {m.region === 'global' ? '海外' : '国内'}
+                  {m.region === 'global' ? t.globalTag : t.cnTag}
                 </span>
                 {isSubscribed && (
                   <span className="rounded-md bg-slate-900/5 px-1.5 py-0.5 text-[11px] font-medium text-slate-700">
-                    已订阅
+                    {t.subscribedTag}
                   </span>
                 )}
                 <span
                   className={`rounded-md border px-1.5 py-0.5 text-[11px] font-semibold tabular-nums ${scoreBadgeColor(m.light)}`}
                 >
-                  {LIGHT_LABELS[m.light]} · 负载 {m.congestionScore}% · 体感{SPEED_LABELS[m.speedFeel]}
+                  {t.lights[m.light]} · {t.loadPrefix} {m.congestionScore}% · {t.speedPrefix}
+                  {lang === 'en' ? ` ${t.speeds[m.speedFeel]}` : t.speeds[m.speedFeel]}
                 </span>
                 {(() => {
-                  const q = qualityBadgeMeta(m.degradationRisk);
+                  const q = qualityBadgeMeta(m.degradationRisk, lang);
                   return (
                     <button
                       type="button"
                       onClick={() => setExpandedRiskId((prev) => (prev === m.id ? null : m.id))}
-                      title={m.degradationReason || '点击查看降智判断依据'}
+                      title={m.degradationReason || t.evidenceFallback}
                       className={`inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[11px] font-semibold transition ${q.badge}`}
                     >
                       <span className={`h-1.5 w-1.5 rounded-full ${q.dot}`} />
@@ -147,12 +147,12 @@ export function ModelList({
               </div>
               <p className="truncate text-xs text-slate-600">{m.advice}</p>
               {expandedRiskId === m.id && (() => {
-                const q = qualityBadgeMeta(m.degradationRisk);
+                const q = qualityBadgeMeta(m.degradationRisk, lang);
                 const evidence = m.degradationEvidence ?? [];
                 return (
                   <div className={`space-y-1.5 rounded-lg border px-3 py-2 text-[11px] leading-relaxed ${q.panel}`}>
                     <div className="font-medium">
-                      {m.degradationReason || '基于近期负载、官方状态与公开社区信号估算'}
+                      {m.degradationReason || t.evidenceFallback}
                     </div>
                     {evidence.length > 0 && (
                       <ul className="space-y-1 text-[11px] opacity-90">
@@ -193,7 +193,7 @@ export function ModelList({
                     : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
                 }`}
               >
-                {isActive ? '正在使用 ✓' : '我正在用'}
+                {isActive ? t.using : t.imUsing}
               </button>
               <button
                 type="button"
@@ -201,7 +201,7 @@ export function ModelList({
                 onClick={() => onReportSlow(m.id)}
                 className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 disabled:opacity-50"
               >
-                {reportingId === m.id ? '上报中' : '很卡'}
+                {reportingId === m.id ? t.reporting : t.slowBtn}
               </button>
               <button
                 type="button"
@@ -209,7 +209,7 @@ export function ModelList({
                 onClick={() => onReportDegraded(m.id)}
                 className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 transition hover:border-amber-200 hover:bg-amber-50 hover:text-amber-700 disabled:opacity-50"
               >
-                变傻
+                {t.degradedBtn}
               </button>
             </div>
           </div>

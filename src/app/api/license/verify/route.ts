@@ -4,6 +4,7 @@ import { verifyLicenseKey } from '../../../../lib/license.ts';
 interface VerifyRequestBody {
   licenseKey?: string;
   instanceName?: string;
+  instanceId?: string;
 }
 
 export async function POST(request: NextRequest) {
@@ -18,6 +19,6 @@ export async function POST(request: NextRequest) {
   }
 
   const rawKey = typeof body.licenseKey === 'string' ? body.licenseKey : '';
-  const result = await verifyLicenseKey(rawKey, body.instanceName);
+  const result = await verifyLicenseKey(rawKey, body.instanceName, body.instanceId);
   return NextResponse.json(result.body, { status: result.statusCode });
 }

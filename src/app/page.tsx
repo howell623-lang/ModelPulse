@@ -6,7 +6,8 @@ import { ModelList } from '../components/ModelList.tsx';
 import { ProPreviewModal } from '../components/ProPreviewModal.tsx';
 import { SubscriptionModal } from '../components/SubscriptionModal.tsx';
 import { MODELS_CONFIG } from '../config/models.config.ts';
-import { compareModelsByScenario, computeDecision, LIGHT_LABELS, SCENARIO_LABELS } from '../lib/decision.ts';
+import { compareModelsByScenario, computeDecision, LIGHT_LABELS } from '../lib/decision.ts';
+import { detectInitialLang, STORAGE_LANG_KEY, UI_TEXT, type Lang } from '../lib/i18n.ts';
 import type { Region, Scenario, StatusApiResponse } from '../types/status.ts';
 
 const STORAGE_SUBS_KEY = 'modelpulse_subscriptions_v1';
@@ -45,10 +46,27 @@ export default function HomePage() {
   const [reportingId, setReportingId] = useState<string | null>(null);
   const [reportFeedback, setReportFeedback] = useState<Record<string, string>>({});
   const [proLicenseKey, setProLicenseKey] = useState<string | null>(null);
+  const [lang, setLang] = useState<Lang>('zh');
   const [notifPerm, setNotifPerm] = useState<NotificationPermission | 'unsupported'>('default');
   const lastNotifiedRef = useRef<string | null>(null);
   const lastFetchTimeRef = useRef<number>(0);
   const localUpdatedAtRef = useRef<number>(0);
+
+  useEffect(() => {
+    setLang(detectInitialLang());
+  }, []);
+
+  const toggleLang = () => {
+    const next: Lang = lang === 'zh' ? 'en' : 'zh';
+    setLang(next);
+    try {
+      localStorage.setItem(STORAGE_LANG_KEY, next);
+    } catch {
+      // ignore
+    }
+  };
+
+  const t = UI_TEXT[lang];
 
   const applyConfigLocally = useCallback(
     (nextSubs: string[], nextScene: Scenario, nextActive: string | null, updatedAtMs: number) => {
@@ -405,20 +423,20 @@ export default function HomePage() {
         body: JSON.stringify({ modelId: id, deviceId: getOrCreateDeviceId(), type }),
       });
       if (res.status === 429) {
-        setReportFeedback((prev) => ({ ...prev, [id]: '10分钟内已上报' }));
+        setReportFeedback((prev) => ({ ...prev, [id]: t.cooldown10m }));
         return;
       }
       if (!res.ok) {
-        setReportFeedback((prev) => ({ ...prev, [id]: '上报失败' }));
+        setReportFeedback((prev) => ({ ...prev, [id]: t.reportFailed }));
         return;
       }
       setReportFeedback((prev) => ({
         ...prev,
-        [id]: type === 'degraded' ? '已上报变傻 +1' : '已上报很卡 +1',
+        [id]: type === 'degraded' ? t.reportedDegraded : t.reportedSlow,
       }));
       void fetchStatus(scenario);
     } catch {
-      setReportFeedback((prev) => ({ ...prev, [id]: '网络异常' }));
+      setReportFeedback((prev) => ({ ...prev, [id]: t.networkError }));
     } finally {
       setReportingId(null);
     }
@@ -434,11 +452,24 @@ export default function HomePage() {
           <h1 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
             ModelPulse
           </h1>
-          <p className="text-xs text-slate-500">
-            AI 订阅实时路况 · 负载 0-35% 绿 / 36-70% 橙 / 71-100% 红 · 智力 绿正常 / 黄降智风险 / 红疑似降智（点标签看依据）
-          </p>
+          <p className="text-xs text-slate-500">{t.subtitle}</p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <a
+            href={t.manifestoUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 shadow-2xs transition hover:bg-slate-50"
+          >
+            {t.manifesto} ↗
+          </a>
+          <button
+            type="button"
+            onClick={toggleLang}
+            className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 shadow-2xs transition hover:bg-slate-50"
+          >
+            {lang === 'zh' ? 'EN' : '中文'}
+          </button>
           {activeModelId && notifPerm === 'default' && (
             <button
               type="button"
@@ -449,7 +480,7 @@ export default function HomePage() {
               }}
               className="rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-xs font-medium text-amber-800 hover:bg-amber-100"
             >
-              开启拥堵提醒
+              {t.enableNotif}
             </button>
           )}
           <button
@@ -461,7 +492,7 @@ export default function HomePage() {
                 : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
             }`}
           >
-            {proLicenseKey ? 'Pro 已同步' : '桌面版 / Pro'}
+            {proLicenseKey ? t.proSynced : t.desktopPro}
           </button>
         </div>
       </header>
@@ -473,18 +504,30 @@ export default function HomePage() {
           className="flex flex-col justify-between gap-2 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950 sm:flex-row sm:items-center"
         >
           <div>
-            <strong>切换提醒：</strong>
-            你正在使用的 <strong>{decision.activeDegraded.shortName}</strong> 当前
-            {LIGHT_LABELS[decision.activeDegraded.light]}（负载 {decision.activeDegraded.congestionScore}%），
-            建议切换至 <strong>{decision.recommended.shortName}</strong>（
-            {LIGHT_LABELS[decision.recommended.light]} · 负载 {decision.recommended.congestionScore}%）。
+            <strong>{t.switchAlertTitle}</strong>
+            {lang === 'en' ? (
+              <>
+                Your active model <strong>{decision.activeDegraded.shortName}</strong> is currently{' '}
+                {t.lights[decision.activeDegraded.light]} ({t.loadPrefix}{' '}
+                {decision.activeDegraded.congestionScore}%). Consider switching to{' '}
+                <strong>{decision.recommended.shortName}</strong> ({t.lights[decision.recommended.light]} ·{' '}
+                {t.loadPrefix} {decision.recommended.congestionScore}%).
+              </>
+            ) : (
+              <>
+                你正在使用的 <strong>{decision.activeDegraded.shortName}</strong> 当前
+                {t.lights[decision.activeDegraded.light]}（负载 {decision.activeDegraded.congestionScore}%），
+                建议切换至 <strong>{decision.recommended.shortName}</strong>（
+                {t.lights[decision.recommended.light]} · 负载 {decision.recommended.congestionScore}%）。
+              </>
+            )}
           </div>
           <button
             type="button"
             onClick={() => handleSelectActive(decision.recommended!.id)}
             className="shrink-0 self-start rounded-lg bg-amber-900 px-3 py-1 text-xs font-medium text-white hover:bg-amber-800 sm:self-auto"
           >
-            切到 {decision.recommended.shortName}
+            {t.switchTo} {decision.recommended.shortName}
           </button>
         </div>
       )}
@@ -494,6 +537,7 @@ export default function HomePage() {
         decision={decision}
         updatedAt={statusData?.updatedAt ?? null}
         loading={loading}
+        lang={lang}
         onRefresh={() => void fetchStatus(scenario)}
       />
 
@@ -513,7 +557,7 @@ export default function HomePage() {
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                {SCENARIO_LABELS[item]}
+                {t.scenarios[item]}
               </button>
             ))}
           </div>
@@ -521,9 +565,9 @@ export default function HomePage() {
           {/* Region filter */}
           <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1 shadow-2xs">
             {([
-              { key: 'all', label: '全部' },
-              { key: 'global', label: '海外' },
-              { key: 'cn', label: '国内' },
+              { key: 'all', label: t.regionAll },
+              { key: 'global', label: t.regionGlobal },
+              { key: 'cn', label: t.regionCn },
             ] as const).map((item) => (
               <button
                 key={item.key}
@@ -548,7 +592,7 @@ export default function HomePage() {
               onClick={handleSyncToDesktop}
               className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 shadow-2xs transition hover:bg-slate-50"
             >
-              同步到桌面端
+              {t.syncToDesktop}
             </button>
           )}
           <button
@@ -568,7 +612,7 @@ export default function HomePage() {
                 clipRule="evenodd"
               />
             </svg>
-            我的订阅 ({subscribedIds.length})
+            {t.mySubs(subscribedIds.length)}
           </button>
         </div>
       </section>
@@ -583,7 +627,7 @@ export default function HomePage() {
       <section className="flex-1">
         {loading && !statusData ? (
           <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
-            正在聚合全球与国内模型实时路况...
+            {t.loadingList}
           </div>
         ) : (
           <ModelList
@@ -592,6 +636,7 @@ export default function HomePage() {
             activeModelId={activeModelId}
             reportFeedback={reportFeedback}
             reportingId={reportingId}
+            lang={lang}
             onSelectActive={handleSelectActive}
             onReportSlow={(id) => void handleReportSlow(id, 'slow')}
             onReportDegraded={(id) => void handleReportSlow(id, 'degraded')}
@@ -608,19 +653,17 @@ export default function HomePage() {
             rel="noopener noreferrer"
             className="font-medium text-slate-700 hover:text-slate-900 hover:underline"
           >
-            赞助 · {sponsor.text}
+            {lang === 'en' ? 'Sponsor' : '赞助'} · {sponsor.text}
           </a>
         ) : (
-          <span>
-            桌面菜单栏 Pro 版即将上线 · 支持常驻拥堵数字与一键切换 Agent 模型
-          </span>
+          <span>{t.footerDefault}</span>
         )}
         <button
           type="button"
           onClick={() => setProModalOpen(true)}
           className="font-medium text-slate-700 hover:text-slate-900 hover:underline"
         >
-          了解桌面版 →
+          {t.footerAction}
         </button>
       </footer>
 

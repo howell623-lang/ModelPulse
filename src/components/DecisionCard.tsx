@@ -1,13 +1,14 @@
 'use client';
 
 import type { DecisionSummary } from '../lib/decision.ts';
-import { LIGHT_LABELS } from '../lib/decision.ts';
+import { UI_TEXT, type Lang } from '../lib/i18n.ts';
 import type { TrafficLight } from '../types/status.ts';
 
 interface DecisionCardProps {
   decision: DecisionSummary;
   updatedAt: string | null;
   loading: boolean;
+  lang: Lang;
   onRefresh: () => void;
 }
 
@@ -33,17 +34,26 @@ function lightDotClass(light: TrafficLight): string {
   }
 }
 
-function formatUpdatedLabel(updatedAt: string | null): string {
-  if (!updatedAt) return '加载中...';
+function formatUpdatedLabel(updatedAt: string | null, lang: Lang): string {
+  const t = UI_TEXT[lang];
+  if (!updatedAt) return t.loading;
   const diffSec = Math.max(0, Math.floor((Date.now() - new Date(updatedAt).getTime()) / 1000));
-  if (diffSec < 30) return '刚刚更新';
-  if (diffSec < 60) return `${diffSec} 秒前更新`;
+  if (diffSec < 30) return t.justUpdated;
+  if (diffSec < 60) return t.secAgo(diffSec);
   const mins = Math.floor(diffSec / 60);
-  return `${mins} 分钟前更新`;
+  return t.minAgo(mins);
 }
 
-export function DecisionCard({ decision, updatedAt, loading, onRefresh }: DecisionCardProps) {
+export function DecisionCard({ decision, updatedAt, loading, lang, onRefresh }: DecisionCardProps) {
   const rec = decision.recommended;
+  const t = UI_TEXT[lang];
+  const backup = decision.alternative;
+  const headline =
+    lang === 'en' && rec
+      ? `Top pick: ${rec.shortName} (${t.lights[rec.light]} · ${t.loadPrefix} ${rec.congestionScore}%)${
+          backup ? ` — Backup: ${backup.shortName}` : ''
+        }.`
+      : decision.headline;
 
   return (
     <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6">
@@ -51,34 +61,34 @@ export function DecisionCard({ decision, updatedAt, loading, onRefresh }: Decisi
         <div className="space-y-2">
           <div className="flex flex-wrap items-center gap-2.5">
             <span className="text-xs font-medium tracking-wide text-slate-500 uppercase">
-              当前实时决策
+              {t.decisionTitle}
             </span>
             {rec && (
               <span
                 className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${lightBadgeClass(rec.light)}`}
               >
                 <span className={`h-2 w-2 rounded-full ${lightDotClass(rec.light)}`} />
-                {rec.shortName} · {LIGHT_LABELS[rec.light]} · 负载 {rec.congestionScore}%
+                {rec.shortName} · {t.lights[rec.light]} · {t.loadPrefix} {rec.congestionScore}%
               </span>
             )}
           </div>
           <p className="text-base font-medium leading-relaxed text-slate-900 sm:text-lg">
-            {decision.headline}
+            {headline}
           </p>
         </div>
 
         <div className="flex shrink-0 flex-wrap items-center gap-2 self-start">
           <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-500">
-            每 60s 自动刷新
+            {t.autoRefresh}
           </span>
-          <span className="text-xs text-slate-500">{formatUpdatedLabel(updatedAt)}</span>
+          <span className="text-xs text-slate-500">{formatUpdatedLabel(updatedAt, lang)}</span>
           <button
             type="button"
             onClick={onRefresh}
             disabled={loading}
             className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100 disabled:opacity-50"
           >
-            {loading ? '刷新中...' : '刷新'}
+            {loading ? t.refreshing : t.refresh}
           </button>
         </div>
       </div>

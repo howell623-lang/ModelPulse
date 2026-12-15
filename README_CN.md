@@ -6,6 +6,10 @@
 
 **产品宣言（6 国语言）：** [English](MANIFESTO.md) · [简体中文](docs/manifesto/MANIFESTO.zh-CN.md) · [日本語](docs/manifesto/MANIFESTO.ja.md) · [한국어](docs/manifesto/MANIFESTO.ko.md) · [Español](docs/manifesto/MANIFESTO.es.md) · [Français](docs/manifesto/MANIFESTO.fr.md)
 
+**在线体验：** [https://model-pulse-plum.vercel.app](https://model-pulse-plum.vercel.app)
+
+![ModelPulse 实时路况与智力看板](docs/screenshots/dashboard-zh.png)
+
 ---
 
 ## 为什么做 ModelPulse？
