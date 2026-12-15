@@ -435,7 +435,7 @@ export default function HomePage() {
             ModelPulse
           </h1>
           <p className="text-xs text-slate-500">
-            AI 订阅实时路况 · 免登录 · 0-35% 绿 / 36-70% 橙 / 71-100% 红
+            AI 订阅实时路况 · 负载 0-35% 绿 / 36-70% 橙 / 71-100% 红 · 智力 绿正常 / 黄降智风险 / 红疑似降智（点标签看依据）
           </p>
         </div>
         <div className="flex items-center gap-2">

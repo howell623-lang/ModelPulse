@@ -1,13 +1,15 @@
 import { MODELS_CONFIG } from '../config/models.config.ts';
 import type {
+  DegradationEvidenceItem,
   DegradationRisk,
   ModelStatusItem,
+  OfficialIndicator,
   Region,
   Scenario,
   SponsorInfo,
   StatusApiResponse,
 } from '../types/status.ts';
-import { getCommunityDegradationHits } from './community-scan.ts';
+import { getCommunityDegradationScan } from './community-scan.ts';
 import { getCrowdCount15m, getDegradedCount30m } from './crowd-store.ts';
 import {
   fetchOfficialStatus,
@@ -103,41 +105,134 @@ export function estimateDegradationRisk(
   congestionScore: number,
   degradedCount30m: number,
   communityHits: number,
-): { degradationRisk: DegradationRisk; degradationReason?: string } {
+  communityEvidence: DegradationEvidenceItem[] = [],
+  officialIndicator: OfficialIndicator = 'unknown',
+  officialPageUrl?: string,
+): {
+  degradationRisk: DegradationRisk;
+  degradationReason: string;
+  degradationEvidence: DegradationEvidenceItem[];
+} {
   const details: string[] = [];
-  if (degradedCount30m > 0) details.push(`近 30 分钟 ${degradedCount30m} 人反馈变傻`);
-  if (congestionScore >= 70) details.push(`当前负载 ${congestionScore}%（高负载红灯期）`);
-  if (communityHits > 0) details.push(`社区关键词命中 ${communityHits} 次`);
-  const detailSuffix = details.length > 0 ? `（${details.join(' · ')}，基于负载与社区体感估算）` : '';
+  const evidence: DegradationEvidenceItem[] = [];
 
-  if (degradedCount30m >= 3 || (degradedCount30m >= 2 && communityHits >= 2)) {
+  if (degradedCount30m > 0) {
+    details.push(`近 30 分钟 ${degradedCount30m} 人反馈变傻`);
+    evidence.push({
+      source: 'crowd',
+      label: '众包体感',
+      title: `近 30 分钟内收到 ${degradedCount30m} 次用户「变傻」上报`,
+    });
+  }
+
+  if (officialIndicator === 'minor' || officialIndicator === 'major' || officialIndicator === 'critical') {
+    const levelLabel =
+      officialIndicator === 'critical'
+        ? '严重故障'
+        : officialIndicator === 'major'
+          ? '重大异常'
+          : '部分服务降级';
+    details.push(`官方状态页提示${levelLabel}`);
+    evidence.push({
+      source: 'official',
+      label: '官方状态',
+      title: `官方状态页当前处于「${levelLabel}」状态，可能影响回复稳定性`,
+      url: officialPageUrl,
+    });
+  }
+
+  if (congestionScore >= 70) {
+    details.push(`当前负载 ${congestionScore}%（高负载红灯期）`);
+    evidence.push({
+      source: 'load',
+      label: '高负载联动',
+      title: `实时负载达 ${congestionScore}%，算力紧绷期容易出现截断或偷懒`,
+    });
+  }
+
+  if (communityHits > 0) {
+    details.push(`公开新闻/社区提及 ${communityHits} 次`);
+    for (const item of communityEvidence.slice(0, 3)) {
+      evidence.push(item);
+    }
+    if (communityEvidence.length === 0) {
+      evidence.push({
+        source: 'community',
+        label: '社区监测',
+        title: `近 24–48 小时公开社区命中 ${communityHits} 次降智相关讨论`,
+      });
+    }
+  }
+
+  const detailSuffix = details.length > 0 ? `（${details.join(' · ')}）` : '';
+
+  if (
+    degradedCount30m >= 3 ||
+    (degradedCount30m >= 2 && communityHits >= 2) ||
+    officialIndicator === 'major' ||
+    officialIndicator === 'critical'
+  ) {
     return {
       degradationRisk: 'suspected',
       degradationReason: `疑似降智，建议优先切备选${detailSuffix}`,
+      degradationEvidence: evidence,
     };
   }
-  if (degradedCount30m >= 1 || communityHits >= 2) {
+
+  if (
+    degradedCount30m >= 1 ||
+    communityHits >= 2 ||
+    congestionScore >= 70 ||
+    officialIndicator === 'minor'
+  ) {
     return {
       degradationRisk: 'watch',
-      degradationReason: `存在降智风险，注意输出质量${detailSuffix}`,
+      degradationReason: `存在降智风险，建议留意回复表现${detailSuffix}`,
+      degradationEvidence: evidence,
     };
   }
-  if (congestionScore >= 70) {
-    return {
-      degradationRisk: 'watch',
-      degradationReason: `算力紧绷存在降智风险${detailSuffix}`,
-    };
+
+  const normalEvidence: DegradationEvidenceItem[] = [
+    {
+      source: 'crowd',
+      label: '众包体感',
+      title: '近 30 分钟无用户「变傻」集中上报',
+    },
+    {
+      source: 'news',
+      label: '新闻与社区',
+      title:
+        communityHits === 1
+          ? '近 48 小时公开社区仅有 1 条零星提及，未形成普遍反馈'
+          : '近 48 小时 HN / Reddit 等公开社区无集中降智新闻或讨论',
+    },
+    {
+      source: 'load',
+      label: '算力负载',
+      title: `当前负载 ${congestionScore}%，未进入高负载红灯期`,
+    },
+  ];
+  if (communityHits === 1 && communityEvidence[0]) {
+    normalEvidence.push(communityEvidence[0]);
   }
-  return { degradationRisk: 'none' };
+
+  return {
+    degradationRisk: 'none',
+    degradationReason: '智力正常 · 近 30 分钟无异常上报，公开新闻与社区无集中降智讨论',
+    degradationEvidence: normalEvidence,
+  };
 }
 
 export async function getAggregatedStatus(
   scenario: Scenario = 'general',
   regionFilter: Region | 'all' = 'all',
 ): Promise<StatusApiResponse> {
-  const [snapshot, communityHits] = await Promise.all([
+  const [snapshot, communityScan] = await Promise.all([
     getSnapshot(),
-    getCommunityDegradationHits().catch(() => ({} as Record<string, number>)),
+    getCommunityDegradationScan().catch(() => ({
+      hitsByModel: {} as Record<string, number>,
+      evidenceByModel: {} as Record<string, DegradationEvidenceItem[]>,
+    })),
   ]);
   const now = new Date();
   const nowMs = now.getTime();
@@ -153,11 +248,15 @@ export async function getAggregatedStatus(
       const crowdCount15m = getCrowdCount15m(model.id, nowMs);
       const degradedCount30m = getDegradedCount30m(model.id, nowMs);
       const baseItem = scoreModel(model, raw.telemetry, raw.official, crowdCount15m, tidalScore);
-      const communityHitCount = communityHits[model.id] ?? 0;
+      const communityHitCount = communityScan.hitsByModel[model.id] ?? 0;
+      const communityEvidence = communityScan.evidenceByModel[model.id] ?? [];
       const risk = estimateDegradationRisk(
         baseItem.congestionScore,
         degradedCount30m,
         communityHitCount,
+        communityEvidence,
+        raw.official.indicator,
+        model.officialStatus.pageUrl,
       );
       return {
         ...baseItem,

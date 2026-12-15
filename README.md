@@ -4,17 +4,21 @@
 
 [English](README.md) | [简体中文](README_CN.md)
 
+**Manifesto (6 Languages):** [English](MANIFESTO.md) · [简体中文](docs/manifesto/MANIFESTO.zh-CN.md) · [日本語](docs/manifesto/MANIFESTO.ja.md) · [한국어](docs/manifesto/MANIFESTO.ko.md) · [Español](docs/manifesto/MANIFESTO.es.md) · [Français](docs/manifesto/MANIFESTO.fr.md)
+
 ---
 
 ## Why ModelPulse?
 
-When you subscribe to multiple AI tools (Claude, GPT, Gemini, DeepSeek, Kimi, etc.), official status pages often stay green even when peak-hour latency spikes.
+> **AI intelligence has become a basic utility—just like water, electricity, and air.**
+> Water, power, and air all have independent monitoring, public alerts, and quality standards. Yet AI subscriptions and APIs run on finite, depreciating compute infrastructure with almost no external oversight: when demand exceeds capacity, providers throttle speed or quietly degrade intelligence while status pages stay green.
+> ModelPulse exists to make both **speed (load)** and **intelligence (degradation risk)** visible—and to push for an open, fast-evolving public standard. Read the full [**Intelligence Utility Manifesto**](MANIFESTO.md).
 
-ModelPulse is a **minimal, login-free traffic board**:
+ModelPulse is a **minimal, login-free traffic & intelligence board**:
 - **Zero account/API key required**: Never asks for your cookies, tokens, or credentials.
 - **No API proxying or heartbeat spam**: Never sends fake prompts or burns your quota.
 - **Decisions scoped to your pool**: Pick the models you actually pay for (`localStorage`), switch scenarios (`General` / `Writing` / `Coding` with weighted ranking), and immediately see who is green (`0-35%`), orange (`36-70%`), or red (`71-100%`).
-- **Active switch alerts & zero-cost degradation monitoring**: Mark the model you are currently using to get notified when it degrades or recovers, tap `Slow` or `Degraded` to calibrate congestion & degradation risk (0 LLM API cost), and expand details on demand.
+- **Dual traffic lights (Load + Intelligence) with evidence**: Every model row displays both load and intelligence status (green / amber / red) side by side. Click any intelligence badge to inspect real-time evidence (crowdsourced reports, official status pages, high-load linkage, and HN/Reddit community signals—0 LLM API cost).
 
 ---
 

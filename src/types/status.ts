@@ -8,6 +8,15 @@ export type SpeedFeel = 'fast' | 'medium' | 'slow';
 
 export type DegradationRisk = 'none' | 'watch' | 'suspected';
 
+export type DegradationEvidenceSource = 'crowd' | 'load' | 'official' | 'news' | 'community';
+
+export interface DegradationEvidenceItem {
+  source: DegradationEvidenceSource;
+  label: string;
+  title: string;
+  url?: string;
+}
+
 export type CrowdReportType = 'slow' | 'degraded';
 
 export type OfficialIndicator = 'none' | 'minor' | 'major' | 'critical' | 'unknown';
@@ -80,6 +89,7 @@ export interface ModelStatusItem {
   advice: string;
   degradationRisk?: DegradationRisk;
   degradationReason?: string;
+  degradationEvidence?: DegradationEvidenceItem[];
   scenarioScores: Record<Scenario, number>;
   signals: ModelSignals;
 }

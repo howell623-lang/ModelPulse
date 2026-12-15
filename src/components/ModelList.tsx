@@ -2,7 +2,12 @@
 
 import { useState } from 'react';
 import { LIGHT_LABELS } from '../lib/decision.ts';
-import type { ModelStatusItem, SpeedFeel, TrafficLight } from '../types/status.ts';
+import type {
+  DegradationRisk,
+  ModelStatusItem,
+  SpeedFeel,
+  TrafficLight,
+} from '../types/status.ts';
 
 interface ModelListProps {
   models: ModelStatusItem[];
@@ -40,6 +45,37 @@ function scoreBadgeColor(light: TrafficLight): string {
       return 'text-amber-700 bg-amber-50 border-amber-200';
     case 'red':
       return 'text-rose-700 bg-rose-50 border-rose-200';
+  }
+}
+
+function qualityBadgeMeta(risk: DegradationRisk | undefined): {
+  label: string;
+  dot: string;
+  badge: string;
+  panel: string;
+} {
+  switch (risk) {
+    case 'suspected':
+      return {
+        label: '疑似降智',
+        dot: 'bg-rose-500',
+        badge: 'text-rose-700 bg-rose-50 border-rose-200 hover:bg-rose-100',
+        panel: 'border-rose-200/80 bg-rose-50/70 text-rose-900',
+      };
+    case 'watch':
+      return {
+        label: '降智风险',
+        dot: 'bg-amber-500',
+        badge: 'text-amber-700 bg-amber-50 border-amber-200 hover:bg-amber-100',
+        panel: 'border-amber-200/80 bg-amber-50/70 text-amber-900',
+      };
+    default:
+      return {
+        label: '智力正常',
+        dot: 'bg-emerald-500',
+        badge: 'text-emerald-700 bg-emerald-50 border-emerald-200 hover:bg-emerald-100',
+        panel: 'border-emerald-200/80 bg-emerald-50/60 text-emerald-950',
+      };
   }
 }
 
@@ -94,40 +130,56 @@ export function ModelList({
                 >
                   {LIGHT_LABELS[m.light]} · 负载 {m.congestionScore}% · 体感{SPEED_LABELS[m.speedFeel]}
                 </span>
-                {m.degradationRisk === 'suspected' && (
-                  <button
-                    type="button"
-                    onClick={() => setExpandedRiskId((prev) => (prev === m.id ? null : m.id))}
-                    title={m.degradationReason || '基于负载与社区体感估算'}
-                    className="rounded-md border border-rose-200 bg-rose-50 px-1.5 py-0.5 text-[11px] font-semibold text-rose-700 transition hover:bg-rose-100"
-                  >
-                    ⚠️ 疑似降智 {expandedRiskId === m.id ? '▴' : '▾'}
-                  </button>
-                )}
-                {m.degradationRisk === 'watch' && (
-                  <button
-                    type="button"
-                    onClick={() => setExpandedRiskId((prev) => (prev === m.id ? null : m.id))}
-                    title={m.degradationReason || '基于负载与社区体感估算'}
-                    className="rounded-md border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[11px] font-semibold text-amber-700 transition hover:bg-amber-100"
-                  >
-                    ⚠️ 降智风险 {expandedRiskId === m.id ? '▴' : '▾'}
-                  </button>
-                )}
+                {(() => {
+                  const q = qualityBadgeMeta(m.degradationRisk);
+                  return (
+                    <button
+                      type="button"
+                      onClick={() => setExpandedRiskId((prev) => (prev === m.id ? null : m.id))}
+                      title={m.degradationReason || '点击查看降智判断依据'}
+                      className={`inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[11px] font-semibold transition ${q.badge}`}
+                    >
+                      <span className={`h-1.5 w-1.5 rounded-full ${q.dot}`} />
+                      {q.label} {expandedRiskId === m.id ? '▴' : '▾'}
+                    </button>
+                  );
+                })()}
               </div>
               <p className="truncate text-xs text-slate-600">{m.advice}</p>
-              {expandedRiskId === m.id &&
-                (m.degradationRisk === 'suspected' || m.degradationRisk === 'watch') && (
-                  <p
-                    className={`rounded-lg px-2.5 py-1.5 text-[11px] leading-relaxed ${
-                      m.degradationRisk === 'suspected'
-                        ? 'bg-rose-50 text-rose-800'
-                        : 'bg-amber-50 text-amber-800'
-                    }`}
-                  >
-                    {m.degradationReason || '基于近期负载与社区体感估算，建议优先切备选。'}
-                  </p>
-                )}
+              {expandedRiskId === m.id && (() => {
+                const q = qualityBadgeMeta(m.degradationRisk);
+                const evidence = m.degradationEvidence ?? [];
+                return (
+                  <div className={`space-y-1.5 rounded-lg border px-3 py-2 text-[11px] leading-relaxed ${q.panel}`}>
+                    <div className="font-medium">
+                      {m.degradationReason || '基于近期负载、官方状态与公开社区信号估算'}
+                    </div>
+                    {evidence.length > 0 && (
+                      <ul className="space-y-1 text-[11px] opacity-90">
+                        {evidence.map((ev, idx) => (
+                          <li key={`${ev.source}-${idx}`} className="flex items-start gap-1.5">
+                            <span className="shrink-0 rounded bg-white/70 px-1 py-0.2 text-[10px] font-semibold">
+                              {ev.label}
+                            </span>
+                            {ev.url ? (
+                              <a
+                                href={ev.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="underline decoration-current/40 underline-offset-2 hover:decoration-current"
+                              >
+                                {ev.title} ↗
+                              </a>
+                            ) : (
+                              <span>{ev.title}</span>
+                            )}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                );
+              })()}
             </div>
 
             <div className="flex shrink-0 items-center gap-2">

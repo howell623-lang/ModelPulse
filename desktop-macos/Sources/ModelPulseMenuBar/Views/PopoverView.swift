@@ -217,8 +217,10 @@ struct PopoverView: View {
     private func modelRow(_ model: ModelStatusItem) -> some View {
         let isActive = store.activeModelId == model.id
         let isReporting = store.reportingModelId == model.id
-        let hasRisk = (model.degradationRisk == .watch || model.degradationRisk == .suspected)
-        let isRiskExpanded = expandedRiskModelId == model.id && hasRisk
+        let risk = model.degradationRisk ?? .none
+        let isRiskExpanded = expandedRiskModelId == model.id
+        let riskColor: Color = risk == .suspected ? .red : (risk == .watch ? .orange : .green)
+        let riskLabel: String = risk == .suspected ? "疑似降智" : (risk == .watch ? "降智风险" : "智力正常")
         return VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 8) {
                 Circle()
@@ -226,22 +228,29 @@ struct PopoverView: View {
                     .frame(width: 9, height: 9)
 
                 VStack(alignment: .leading, spacing: 2) {
-                    HStack(spacing: 4) {
+                    HStack(spacing: 6) {
                         Text(model.shortName)
                             .font(.system(size: 14, weight: .semibold))
                             .foregroundStyle(.primary)
                             .lineLimit(1)
-                        if let risk = model.degradationRisk, risk != .none {
-                            Button {
-                                expandedRiskModelId = (expandedRiskModelId == model.id) ? nil : model.id
-                            } label: {
-                                Text(risk == .suspected ? "⚠️ 疑似降智" : "⚠️ 降智风险")
+                        Button {
+                            expandedRiskModelId = (expandedRiskModelId == model.id) ? nil : model.id
+                        } label: {
+                            HStack(spacing: 3) {
+                                Circle()
+                                    .fill(riskColor)
+                                    .frame(width: 6, height: 6)
+                                Text(riskLabel)
                                     .font(.system(size: 10.5, weight: .semibold))
-                                    .foregroundStyle(risk == .suspected ? .red : .orange)
+                                    .foregroundStyle(riskColor)
                             }
-                            .buttonStyle(.plain)
-                            .help(model.degradationReason ?? "点击查看降智估算依据")
+                            .padding(.horizontal, 5)
+                            .padding(.vertical, 1.5)
+                            .background(riskColor.opacity(0.12))
+                            .clipShape(Capsule())
                         }
+                        .buttonStyle(.plain)
+                        .help(model.degradationReason ?? "点击查看降智判断依据")
                     }
                     Text("负载 \(model.congestionScore)% · \(model.speedFeel.label)")
                         .font(.system(size: 12.5))
@@ -288,11 +297,39 @@ struct PopoverView: View {
             }
 
             if isRiskExpanded {
-                Text(model.degradationReason ?? "基于近期负载与社区体感估算，建议优先切备选。")
-                    .font(.system(size: 11.5))
-                    .foregroundStyle(model.degradationRisk == .suspected ? .red : .orange)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.leading, 17)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(model.degradationReason ?? "基于近期负载、官方状态与公开社区信号估算")
+                        .font(.system(size: 11.5, weight: .medium))
+                        .foregroundStyle(risk == .none ? .secondary : riskColor)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if let evidence = model.degradationEvidence, !evidence.isEmpty {
+                        ForEach(Array(evidence.enumerated()), id: \.offset) { _, item in
+                            HStack(alignment: .top, spacing: 4) {
+                                Text("[\(item.label)]")
+                                    .font(.system(size: 10.5, weight: .semibold))
+                                    .foregroundStyle(.secondary)
+                                if let urlStr = item.url, let url = URL(string: urlStr) {
+                                    Button {
+                                        NSWorkspace.shared.open(url)
+                                    } label: {
+                                        Text("\(item.title) ↗")
+                                            .font(.system(size: 10.5))
+                                            .foregroundStyle(.blue)
+                                            .multilineTextAlignment(.leading)
+                                    }
+                                    .buttonStyle(.plain)
+                                } else {
+                                    Text(item.title)
+                                        .font(.system(size: 10.5))
+                                        .foregroundStyle(.secondary)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                }
+                            }
+                        }
+                    }
+                }
+                .padding(.leading, 17)
+                .padding(.top, 2)
             }
         }
         .padding(.horizontal, 8)

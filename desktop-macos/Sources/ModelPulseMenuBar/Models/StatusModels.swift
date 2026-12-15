@@ -50,6 +50,13 @@ enum DegradationRisk: String, Codable {
     case suspected
 }
 
+struct DegradationEvidenceItem: Codable, Equatable {
+    let source: String
+    let label: String
+    let title: String
+    let url: String?
+}
+
 struct SponsorInfo: Codable, Equatable {
     let enabled: Bool
     let text: String?
@@ -67,6 +74,7 @@ struct ModelStatusItem: Codable, Identifiable, Equatable {
     let advice: String
     let degradationRisk: DegradationRisk?
     let degradationReason: String?
+    let degradationEvidence: [DegradationEvidenceItem]?
     let scenarioScores: [String: Int]
 }
 
