@@ -1,0 +1,237 @@
+import type { ModelConfig } from '../types/status.ts';
+
+export const MODELS_CONFIG: ModelConfig[] = [
+  // ==================== Global (海外主流) ====================
+  {
+    id: 'gemini',
+    name: 'Gemini',
+    shortName: 'Gemini',
+    provider: 'Google',
+    region: 'global',
+    defaultSelected: true,
+    tidalProfile: 'global_mixed',
+    scenarioAffinity: { general: 90, writing: 85, coding: 88 },
+    telemetry: {
+      openRouterSlugs: [
+        'google/gemini-4-hydrogen',
+        'google/gemini-4-neon',
+        'google/gemini-2.5-flash',
+      ],
+      openRouterPrefixes: ['google/gemini-'],
+    },
+    officialStatus: {
+      type: 'gcp_incidents',
+      url: 'https://status.cloud.google.com/incidents.json',
+      pageUrl: 'https://status.cloud.google.com/',
+      componentKeywords: ['Gemini', 'Vertex AI', 'Generative AI'],
+    },
+    fallbackStrategy: 'telemetry_plus_status',
+  },
+  {
+    id: 'gpt',
+    name: 'GPT',
+    shortName: 'GPT',
+    provider: 'OpenAI',
+    region: 'global',
+    defaultSelected: true,
+    tidalProfile: 'us_eu',
+    scenarioAffinity: { general: 92, writing: 88, coding: 90 },
+    telemetry: {
+      openRouterSlugs: [
+        'openai/gpt-5.6-luna',
+        'openai/gpt-4o',
+        'openai/gpt-4o-mini',
+      ],
+      openRouterPrefixes: ['openai/gpt-'],
+    },
+    officialStatus: {
+      type: 'statuspage_v2',
+      url: 'https://status.openai.com/api/v2/status.json',
+      pageUrl: 'https://status.openai.com/',
+    },
+    fallbackStrategy: 'telemetry_plus_status',
+  },
+  {
+    id: 'claude',
+    name: 'Claude',
+    shortName: 'Claude',
+    provider: 'Anthropic',
+    region: 'global',
+    defaultSelected: true,
+    tidalProfile: 'us_eu',
+    scenarioAffinity: { general: 88, writing: 95, coding: 96 },
+    telemetry: {
+      openRouterSlugs: [
+        'anthropic/claude-fable-5.2',
+        'anthropic/claude-mythos-5.2',
+        'anthropic/claude-sonnet-4',
+      ],
+      openRouterPrefixes: ['anthropic/claude-'],
+    },
+    officialStatus: {
+      type: 'statuspage_v2',
+      url: 'https://status.claude.com/api/v2/status.json',
+      pageUrl: 'https://status.claude.com/',
+    },
+    fallbackStrategy: 'telemetry_plus_status',
+  },
+  {
+    id: 'grok',
+    name: 'Grok',
+    shortName: 'Grok',
+    provider: 'xAI',
+    region: 'global',
+    defaultSelected: false,
+    tidalProfile: 'us_eu',
+    scenarioAffinity: { general: 84, writing: 80, coding: 82 },
+    telemetry: {
+      openRouterSlugs: [
+        'x-ai/grok-4.7',
+        'x-ai/grok-4.6',
+        'x-ai/grok-3',
+      ],
+      openRouterPrefixes: ['x-ai/grok-'],
+    },
+    officialStatus: {
+      type: 'rss',
+      url: 'https://status.x.ai/feed.xml',
+      pageUrl: 'https://status.x.ai/',
+    },
+    fallbackStrategy: 'telemetry_plus_status',
+  },
+
+  // ==================== CN (国内主流) ====================
+  {
+    id: 'deepseek',
+    name: 'DeepSeek',
+    shortName: 'DeepSeek',
+    provider: 'DeepSeek',
+    region: 'cn',
+    defaultSelected: true,
+    tidalProfile: 'cn',
+    scenarioAffinity: { general: 90, writing: 86, coding: 94 },
+    telemetry: {
+      openRouterSlugs: [
+        'deepseek/deepseek-chat',
+        'deepseek/deepseek-r1',
+      ],
+      openRouterPrefixes: ['deepseek/'],
+    },
+    officialStatus: {
+      type: 'html_check',
+      url: 'https://status.deepseek.com/',
+      pageUrl: 'https://status.deepseek.com/',
+    },
+    fallbackStrategy: 'telemetry_plus_status',
+  },
+  {
+    id: 'minimax',
+    name: 'MiniMax',
+    shortName: 'MiniMax',
+    provider: 'MiniMax',
+    region: 'cn',
+    defaultSelected: false,
+    tidalProfile: 'cn',
+    scenarioAffinity: { general: 82, writing: 85, coding: 80 },
+    telemetry: {
+      openRouterSlugs: [
+        'minimax/minimax-m4',
+        'minimax/minimax-m3.1-flash',
+      ],
+      openRouterPrefixes: ['minimax/'],
+    },
+    officialStatus: {
+      type: 'statuspage_v2',
+      url: 'https://status.minimaxi.com/api/v2/status.json',
+      pageUrl: 'https://status.minimaxi.com/',
+    },
+    fallbackStrategy: 'telemetry_plus_status',
+  },
+  {
+    id: 'qwen',
+    name: 'Qwen（通义千问）',
+    shortName: 'Qwen',
+    provider: 'Alibaba Cloud',
+    region: 'cn',
+    defaultSelected: true,
+    tidalProfile: 'cn',
+    scenarioAffinity: { general: 88, writing: 84, coding: 90 },
+    telemetry: {
+      openRouterSlugs: [
+        'qwen/qwen4-max',
+        'qwen/qwen4-35b-a3b',
+        'qwen/qwen-2.5-72b-instruct',
+      ],
+      openRouterPrefixes: ['qwen/'],
+    },
+    officialStatus: {
+      type: 'none',
+      pageUrl: 'https://status.alibabacloud.com/',
+    },
+    fallbackStrategy: 'telemetry_plus_status',
+  },
+  {
+    id: 'kimi',
+    name: 'Kimi',
+    shortName: 'Kimi',
+    provider: 'Moonshot AI',
+    region: 'cn',
+    defaultSelected: true,
+    tidalProfile: 'cn',
+    scenarioAffinity: { general: 86, writing: 90, coding: 82 },
+    telemetry: {
+      openRouterSlugs: [
+        'moonshotai/kimi-k3.1-pro',
+        'moonshotai/kimi-k3',
+      ],
+      openRouterPrefixes: ['moonshotai/kimi-'],
+    },
+    officialStatus: {
+      type: 'statuspage_v2',
+      url: 'https://status.moonshot.cn/api/v2/status.json',
+      pageUrl: 'https://status.moonshot.cn/',
+    },
+    fallbackStrategy: 'telemetry_plus_status',
+  },
+  {
+    id: 'doubao',
+    name: '豆包（Doubao）',
+    shortName: '豆包',
+    provider: 'ByteDance / Volcengine',
+    region: 'cn',
+    defaultSelected: false,
+    tidalProfile: 'cn',
+    scenarioAffinity: { general: 86, writing: 84, coding: 78 },
+    telemetry: {
+      openRouterSlugs: [],
+    },
+    officialStatus: {
+      type: 'none',
+      pageUrl: 'https://console.volcengine.com/',
+    },
+    fallbackStrategy: 'tidal_plus_crowd',
+  },
+  {
+    id: 'glm',
+    name: '智谱（GLM）',
+    shortName: 'GLM',
+    provider: 'Zhipu AI',
+    region: 'cn',
+    defaultSelected: false,
+    tidalProfile: 'cn',
+    scenarioAffinity: { general: 84, writing: 84, coding: 84 },
+    telemetry: {
+      openRouterSlugs: [
+        'z-ai/glm-5.4',
+        'z-ai/glm-5.3-prime',
+        'z-ai/glm-4.5',
+      ],
+      openRouterPrefixes: ['z-ai/glm-'],
+    },
+    officialStatus: {
+      type: 'none',
+      pageUrl: 'https://open.bigmodel.cn/',
+    },
+    fallbackStrategy: 'telemetry_plus_status',
+  },
+];

@@ -1,0 +1,408 @@
+'use client';
+
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { DecisionCard } from '../components/DecisionCard.tsx';
+import { ModelList } from '../components/ModelList.tsx';
+import { ProPreviewModal } from '../components/ProPreviewModal.tsx';
+import { SubscriptionModal } from '../components/SubscriptionModal.tsx';
+import { MODELS_CONFIG } from '../config/models.config.ts';
+import { computeDecision, LIGHT_LABELS, SCENARIO_LABELS } from '../lib/decision.ts';
+import type { Region, Scenario, StatusApiResponse } from '../types/status.ts';
+
+const STORAGE_SUBS_KEY = 'modelpulse_subscriptions_v1';
+const STORAGE_ACTIVE_KEY = 'modelpulse_active_model_v1';
+const STORAGE_DEVICE_KEY = 'modelpulse_device_id_v1';
+const POLL_INTERVAL_MS = 60_000;
+
+const DEFAULT_SUBSCRIBED_IDS = MODELS_CONFIG.filter((m) => m.defaultSelected).map((m) => m.id);
+
+function getOrCreateDeviceId(): string {
+  try {
+    const existing = localStorage.getItem(STORAGE_DEVICE_KEY);
+    if (existing) return existing;
+    const created = `web-${Math.random().toString(36).slice(2, 10)}`;
+    localStorage.setItem(STORAGE_DEVICE_KEY, created);
+    return created;
+  } catch {
+    return 'web-anon';
+  }
+}
+
+export default function HomePage() {
+  const [scenario, setScenario] = useState<Scenario>('general');
+  const [region, setRegion] = useState<Region | 'all'>('all');
+  const [subscribedIds, setSubscribedIds] = useState<string[]>(DEFAULT_SUBSCRIBED_IDS);
+  const [activeModelId, setActiveModelId] = useState<string | null>(null);
+  const [statusData, setStatusData] = useState<StatusApiResponse | null>(null);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [subsModalOpen, setSubsModalOpen] = useState<boolean>(false);
+  const [proModalOpen, setProModalOpen] = useState<boolean>(false);
+  const [reportingId, setReportingId] = useState<string | null>(null);
+  const [reportFeedback, setReportFeedback] = useState<Record<string, string>>({});
+  const [notifPerm, setNotifPerm] = useState<NotificationPermission | 'unsupported'>('default');
+  const lastNotifiedRef = useRef<string | null>(null);
+  const lastFetchTimeRef = useRef<number>(0);
+
+  // Hydrate localStorage preferences on mount
+  useEffect(() => {
+    try {
+      const savedSubs = localStorage.getItem(STORAGE_SUBS_KEY);
+      if (savedSubs) {
+        const parsed = JSON.parse(savedSubs) as unknown;
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          setSubscribedIds(parsed.filter((x): x is string => typeof x === 'string'));
+        }
+      }
+      const savedActive = localStorage.getItem(STORAGE_ACTIVE_KEY);
+      if (savedActive) setActiveModelId(savedActive);
+    } catch {
+      // ignore storage errors
+    }
+
+    if (typeof window !== 'undefined' && 'Notification' in window) {
+      setNotifPerm(Notification.permission);
+    } else {
+      setNotifPerm('unsupported');
+    }
+  }, []);
+
+  const fetchStatus = useCallback(async (targetScenario: Scenario) => {
+    setLoading(true);
+    setErrorMsg(null);
+    try {
+      const res = await fetch(`/api/status?scenario=${targetScenario}&region=all`, {
+        cache: 'no-store',
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const json = (await res.json()) as StatusApiResponse;
+      lastFetchTimeRef.current = Date.now();
+      setStatusData(json);
+    } catch {
+      setErrorMsg('暂时无法获取最新路况，请点击刷新重试。');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void fetchStatus(scenario);
+    let timer: ReturnType<typeof setInterval> | null = null;
+
+    const startPolling = () => {
+      if (timer) clearInterval(timer);
+      timer = setInterval(() => {
+        if (document.visibilityState === 'visible') {
+          void fetchStatus(scenario);
+        }
+      }, POLL_INTERVAL_MS);
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') {
+        if (timer) {
+          clearInterval(timer);
+          timer = null;
+        }
+        return;
+      }
+      if (Date.now() - lastFetchTimeRef.current >= POLL_INTERVAL_MS) {
+        void fetchStatus(scenario);
+      }
+      startPolling();
+    };
+
+    startPolling();
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => {
+      if (timer) clearInterval(timer);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [fetchStatus, scenario]);
+
+  const allModels = statusData?.models ?? [];
+
+  const decision = useMemo(
+    () => computeDecision(allModels, subscribedIds, scenario, activeModelId),
+    [allModels, subscribedIds, scenario, activeModelId],
+  );
+
+  // Trigger browser notification when active model degrades
+  useEffect(() => {
+    const degraded = decision.activeDegraded;
+    const rec = decision.recommended;
+    if (!degraded || !rec) {
+      lastNotifiedRef.current = null;
+      return;
+    }
+    const notifyKey = `${degraded.id}:${degraded.light}->${rec.id}`;
+    if (lastNotifiedRef.current === notifyKey) return;
+    lastNotifiedRef.current = notifyKey;
+
+    if (typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'granted') {
+      new Notification(`ModelPulse 切换提醒：${degraded.shortName} 当前${LIGHT_LABELS[degraded.light]}`, {
+        body: `建议切换至 ${rec.shortName}（${LIGHT_LABELS[rec.light]} · ${rec.congestionScore}分）`,
+      });
+    }
+  }, [decision]);
+
+  const visibleModels = useMemo(() => {
+    const filtered = allModels.filter((m) => region === 'all' || m.region === region);
+    return [...filtered].sort((a, b) => {
+      const aSub = subscribedIds.includes(a.id) ? 0 : 1;
+      const bSub = subscribedIds.includes(b.id) ? 0 : 1;
+      if (aSub !== bSub) return aSub - bSub;
+      return b.scenarioScores[scenario] - a.scenarioScores[scenario];
+    });
+  }, [allModels, region, subscribedIds, scenario]);
+
+  const handleToggleSubscription = (id: string) => {
+    setSubscribedIds((prev) => {
+      const exists = prev.includes(id);
+      if (exists && prev.length <= 1) return prev; // keep at least 1 model
+      const next = exists ? prev.filter((x) => x !== id) : [...prev, id];
+      try {
+        localStorage.setItem(STORAGE_SUBS_KEY, JSON.stringify(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  };
+
+  const handleResetSubscriptions = () => {
+    setSubscribedIds(DEFAULT_SUBSCRIBED_IDS);
+    try {
+      localStorage.setItem(STORAGE_SUBS_KEY, JSON.stringify(DEFAULT_SUBSCRIBED_IDS));
+    } catch {
+      // ignore
+    }
+  };
+
+  const handleSelectActive = (id: string) => {
+    const next = activeModelId === id ? null : id;
+    setActiveModelId(next);
+    try {
+      if (next) {
+        localStorage.setItem(STORAGE_ACTIVE_KEY, next);
+      } else {
+        localStorage.removeItem(STORAGE_ACTIVE_KEY);
+      }
+    } catch {
+      // ignore
+    }
+
+    if (next && typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'default') {
+      void Notification.requestPermission().then((perm) => setNotifPerm(perm));
+    }
+  };
+
+  const handleReportSlow = async (id: string) => {
+    setReportingId(id);
+    try {
+      const res = await fetch('/api/report', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ modelId: id, deviceId: getOrCreateDeviceId() }),
+      });
+      if (res.status === 429) {
+        setReportFeedback((prev) => ({ ...prev, [id]: '10分钟内已上报' }));
+        return;
+      }
+      if (!res.ok) {
+        setReportFeedback((prev) => ({ ...prev, [id]: '上报失败' }));
+        return;
+      }
+      setReportFeedback((prev) => ({ ...prev, [id]: '已上报 +1' }));
+      void fetchStatus(scenario);
+    } catch {
+      setReportFeedback((prev) => ({ ...prev, [id]: '网络异常' }));
+    } finally {
+      setReportingId(null);
+    }
+  };
+
+  const sponsor = statusData?.sponsor;
+
+  return (
+    <main className="mx-auto flex min-h-screen max-w-4xl flex-col gap-5 px-4 py-6 sm:px-6 sm:py-8">
+      {/* Header */}
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
+            ModelPulse
+          </h1>
+          <p className="text-xs text-slate-500">
+            AI 订阅实时路况 · 免登录 · 0-35 绿 / 36-70 橙 / 71-100 红
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          {activeModelId && notifPerm === 'default' && (
+            <button
+              type="button"
+              onClick={() => {
+                if ('Notification' in window) {
+                  void Notification.requestPermission().then((p) => setNotifPerm(p));
+                }
+              }}
+              className="rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-xs font-medium text-amber-800 hover:bg-amber-100"
+            >
+              开启拥堵提醒
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => setProModalOpen(true)}
+            className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 shadow-2xs transition hover:bg-slate-50"
+          >
+            桌面版 / Pro
+          </button>
+        </div>
+      </header>
+
+      {/* Active Model Degradation Banner */}
+      {decision.activeDegraded && decision.recommended && (
+        <div
+          role="alert"
+          className="flex flex-col justify-between gap-2 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950 sm:flex-row sm:items-center"
+        >
+          <div>
+            <strong>切换提醒：</strong>
+            你正在使用的 <strong>{decision.activeDegraded.shortName}</strong> 当前
+            {LIGHT_LABELS[decision.activeDegraded.light]}（{decision.activeDegraded.congestionScore}分），
+            建议切换至 <strong>{decision.recommended.shortName}</strong>（
+            {LIGHT_LABELS[decision.recommended.light]} · {decision.recommended.congestionScore}分）。
+          </div>
+          <button
+            type="button"
+            onClick={() => handleSelectActive(decision.recommended!.id)}
+            className="shrink-0 self-start rounded-lg bg-amber-900 px-3 py-1 text-xs font-medium text-white hover:bg-amber-800 sm:self-auto"
+          >
+            切到 {decision.recommended.shortName}
+          </button>
+        </div>
+      )}
+
+      {/* Top One-Sentence Decision Card */}
+      <DecisionCard
+        decision={decision}
+        updatedAt={statusData?.updatedAt ?? null}
+        loading={loading}
+        onRefresh={() => void fetchStatus(scenario)}
+      />
+
+      {/* Lightweight Control Bar */}
+      <section className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2">
+          {/* Scenario 3-way switch */}
+          <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1 shadow-2xs">
+            {(['general', 'writing', 'coding'] as Scenario[]).map((item) => (
+              <button
+                key={item}
+                type="button"
+                onClick={() => setScenario(item)}
+                className={`rounded-lg px-3 py-1 text-xs font-medium transition ${
+                  scenario === item
+                    ? 'bg-slate-900 text-white'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                {SCENARIO_LABELS[item]}
+              </button>
+            ))}
+          </div>
+
+          {/* Region filter */}
+          <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1 shadow-2xs">
+            {([
+              { key: 'all', label: '全部' },
+              { key: 'global', label: '海外' },
+              { key: 'cn', label: '国内' },
+            ] as const).map((item) => (
+              <button
+                key={item.key}
+                type="button"
+                onClick={() => setRegion(item.key)}
+                className={`rounded-lg px-2.5 py-1 text-xs font-medium transition ${
+                  region === item.key
+                    ? 'bg-slate-100 text-slate-900'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setSubsModalOpen(true)}
+          className="rounded-xl border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-medium text-slate-800 shadow-2xs transition hover:bg-slate-50"
+        >
+          我的订阅 ({subscribedIds.length})
+        </button>
+      </section>
+
+      {errorMsg && (
+        <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs text-rose-700">
+          {errorMsg}
+        </div>
+      )}
+
+      {/* Real-time Model List */}
+      <section className="flex-1">
+        {loading && !statusData ? (
+          <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
+            正在聚合全球与国内模型实时路况...
+          </div>
+        ) : (
+          <ModelList
+            models={visibleModels}
+            subscribedIds={subscribedIds}
+            activeModelId={activeModelId}
+            reportFeedback={reportFeedback}
+            reportingId={reportingId}
+            onSelectActive={handleSelectActive}
+            onReportSlow={(id) => void handleReportSlow(id)}
+          />
+        )}
+      </section>
+
+      {/* Bottom Native Sponsor / Pro Preview Bar */}
+      <footer className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200/80 bg-white px-4 py-2.5 text-xs text-slate-500">
+        {sponsor?.enabled && sponsor.text ? (
+          <a
+            href={sponsor.url || '#'}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-medium text-slate-700 hover:text-slate-900 hover:underline"
+          >
+            赞助 · {sponsor.text}
+          </a>
+        ) : (
+          <span>
+            桌面菜单栏 Pro 版即将上线 · 支持常驻拥堵数字与一键切换 Agent 模型
+          </span>
+        )}
+        <button
+          type="button"
+          onClick={() => setProModalOpen(true)}
+          className="font-medium text-slate-700 hover:text-slate-900 hover:underline"
+        >
+          了解桌面版 →
+        </button>
+      </footer>
+
+      <SubscriptionModal
+        open={subsModalOpen}
+        subscribedIds={subscribedIds}
+        onToggle={handleToggleSubscription}
+        onResetDefaults={handleResetSubscriptions}
+        onClose={() => setSubsModalOpen(false)}
+      />
+
+      <ProPreviewModal open={proModalOpen} onClose={() => setProModalOpen(false)} />
+    </main>
+  );
+}
