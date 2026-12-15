@@ -58,7 +58,7 @@ export function DecisionCard({ decision, updatedAt, loading, onRefresh }: Decisi
                 className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${lightBadgeClass(rec.light)}`}
               >
                 <span className={`h-2 w-2 rounded-full ${lightDotClass(rec.light)}`} />
-                {rec.shortName} · {LIGHT_LABELS[rec.light]} · 拥堵 {rec.congestionScore}/100
+                {rec.shortName} · {LIGHT_LABELS[rec.light]} · 负载 {rec.congestionScore}%
               </span>
             )}
           </div>

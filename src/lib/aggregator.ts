@@ -1,12 +1,14 @@
 import { MODELS_CONFIG } from '../config/models.config.ts';
 import type {
+  DegradationRisk,
   ModelStatusItem,
   Region,
   Scenario,
   SponsorInfo,
   StatusApiResponse,
 } from '../types/status.ts';
-import { getCrowdCount15m } from './crowd-store.ts';
+import { getCommunityDegradationHits } from './community-scan.ts';
+import { getCrowdCount15m, getDegradedCount30m } from './crowd-store.ts';
 import {
   fetchOfficialStatus,
   fetchOpenRouterCatalogIds,
@@ -97,11 +99,46 @@ async function getSnapshot(): Promise<CachedSnapshot> {
   }
 }
 
+export function estimateDegradationRisk(
+  congestionScore: number,
+  degradedCount30m: number,
+  communityHits: number,
+): { degradationRisk: DegradationRisk; degradationReason?: string } {
+  const details: string[] = [];
+  if (degradedCount30m > 0) details.push(`近 30 分钟 ${degradedCount30m} 人反馈变傻`);
+  if (congestionScore >= 70) details.push(`当前负载 ${congestionScore}%（高负载红灯期）`);
+  if (communityHits > 0) details.push(`社区关键词命中 ${communityHits} 次`);
+  const detailSuffix = details.length > 0 ? `（${details.join(' · ')}，基于负载与社区体感估算）` : '';
+
+  if (degradedCount30m >= 3 || (degradedCount30m >= 2 && communityHits >= 2)) {
+    return {
+      degradationRisk: 'suspected',
+      degradationReason: `疑似降智，建议优先切备选${detailSuffix}`,
+    };
+  }
+  if (degradedCount30m >= 1 || communityHits >= 2) {
+    return {
+      degradationRisk: 'watch',
+      degradationReason: `存在降智风险，注意输出质量${detailSuffix}`,
+    };
+  }
+  if (congestionScore >= 70) {
+    return {
+      degradationRisk: 'watch',
+      degradationReason: `算力紧绷存在降智风险${detailSuffix}`,
+    };
+  }
+  return { degradationRisk: 'none' };
+}
+
 export async function getAggregatedStatus(
   scenario: Scenario = 'general',
   regionFilter: Region | 'all' = 'all',
 ): Promise<StatusApiResponse> {
-  const snapshot = await getSnapshot();
+  const [snapshot, communityHits] = await Promise.all([
+    getSnapshot(),
+    getCommunityDegradationHits().catch(() => ({} as Record<string, number>)),
+  ]);
   const now = new Date();
   const nowMs = now.getTime();
 
@@ -114,7 +151,23 @@ export async function getAggregatedStatus(
       };
       const tidalScore = computeTidalCongestion(model.tidalProfile, now);
       const crowdCount15m = getCrowdCount15m(model.id, nowMs);
-      return scoreModel(model, raw.telemetry, raw.official, crowdCount15m, tidalScore);
+      const degradedCount30m = getDegradedCount30m(model.id, nowMs);
+      const baseItem = scoreModel(model, raw.telemetry, raw.official, crowdCount15m, tidalScore);
+      const communityHitCount = communityHits[model.id] ?? 0;
+      const risk = estimateDegradationRisk(
+        baseItem.congestionScore,
+        degradedCount30m,
+        communityHitCount,
+      );
+      return {
+        ...baseItem,
+        signals: {
+          ...baseItem.signals,
+          degradedReports30m: degradedCount30m,
+          communityDegradeHits: communityHitCount,
+        },
+        ...risk,
+      };
     })
     .sort((a, b) => b.scenarioScores[scenario] - a.scenarioScores[scenario]);
 

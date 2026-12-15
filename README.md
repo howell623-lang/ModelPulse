@@ -13,8 +13,8 @@ When you subscribe to multiple AI tools (Claude, GPT, Gemini, DeepSeek, Kimi, et
 ModelPulse is a **minimal, login-free traffic board**:
 - **Zero account/API key required**: Never asks for your cookies, tokens, or credentials.
 - **No API proxying or heartbeat spam**: Never sends fake prompts or burns your quota.
-- **Decisions scoped to your pool**: Pick the models you actually pay for (`localStorage`), switch scenarios (`General` / `Writing` / `Coding`), and immediately see who is green (`0-35`), orange (`36-70`), or red (`71-100`).
-- **Active switch alerts & crowd calibration**: Mark the model you are currently using to get notified when it degrades, or tap `Slow` to help calibrate soft congestion.
+- **Decisions scoped to your pool**: Pick the models you actually pay for (`localStorage`), switch scenarios (`General` / `Writing` / `Coding` with weighted ranking), and immediately see who is green (`0-35%`), orange (`36-70%`), or red (`71-100%`).
+- **Active switch alerts & zero-cost degradation monitoring**: Mark the model you are currently using to get notified when it degrades or recovers, tap `Slow` or `Degraded` to calibrate congestion & degradation risk (0 LLM API cost), and expand details on demand.
 
 ---
 
@@ -49,15 +49,14 @@ ModelPulse is a standard Next.js App Router app with zero database dependencies 
 
 ---
 
-## macOS Menu Bar App (Phase 2)
-
-> *[Screenshot Placeholder: ModelPulse macOS Menu Bar Popover]*
+## macOS Menu Bar App (`v0.2.0`)
 
 Download `ModelPulse-macOS.zip` from [GitHub Releases](https://github.com/howell623-lang/ModelPulse/releases/latest), unzip, and drag `ModelPulse.app` into `/Applications`.
 
-- **Menu bar status**: Live colored dot + congestion score (`0-35` green / `36-70` orange / `71-100` red), auto-refreshes every 60s.
+- **Free Tier**: Live menu bar status dot, up to 3 subscribed models, 5-minute auto-refresh, crowdsourced `Slow` / `Degraded` reporting, and one-click Mac ↔ Web URL sync (`modelpulse://`).
+- **Pro Tier (License Key)**: Always-on menu bar `dot + load %`, unlimited subscriptions, 1-minute refresh, two-way native notifications (degradation + recovery), collapsible 12-hour dual-timezone off-peak forecast, cloud config sync (`/api/sync` with 7-day offline grace), no sponsor bar, and **One-Click Agent Switching** (local JSON / CLI / web fallback).
+- **Lightweight Update Check**: Checks GitHub `releases/latest` every 24h and shows a dismissible banner when a newer version is available.
 - **Launch at Login**: Native macOS 13+ `SMAppService` toggle in Settings.
-- **One-Click Switch**: Built-in templates for updating local JSON config, running CLI commands, or opening web chat.
 - **First-launch note (unnotarized app)**: Right-click `ModelPulse.app` → **Open**, or run:
   ```bash
   xattr -cr /Applications/ModelPulse.app
@@ -81,9 +80,9 @@ All models are registered in a single config file: [`src/config/models.config.ts
 ## Roadmap
 
 - **Phase 1 (Web MVP — Completed)**: Data source verification (`M0`), multi-signal scoring & API (`M1`), minimal dashboard & alerts (`M2`), open-source release (`M3`).
-- **Phase 2 (Desktop Menu Bar — Planned `M4`)**:
-  - **Free**: Menu bar status icon + popover congestion score (`0-35` / `36-70` / `71-100`).
-  - **Pro**: Always-on menu bar score, proactive switch popups, and **One-Click Agent Model Switching** (via local config rewrite / CLI / webhook hook).
+- **Phase 2 (macOS Menu Bar & Commercialization — Completed `v0.2.0`)**:
+  - `M4–M6`: SwiftUI `MenuBarExtra` client, `SMAppService` launch at login, one-click Agent switch templates, and GitHub Releases packaging.
+  - `M7–M8`: Free/Pro permission boundaries, two-way notifications, 12-hour off-peak tidal forecast, Lemon Squeezy License verification (`/api/license/verify`), dual-layer Mac ↔ Web sync (`/api/sync` & `modelpulse://`), lightweight GitHub update check, and zero-cost degradation risk monitoring.
 
 ---
 

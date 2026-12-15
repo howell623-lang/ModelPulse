@@ -50,13 +50,13 @@ export function SubscriptionModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-[1px]"
+      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-900/40 p-4 backdrop-blur-[1px]"
       role="dialog"
       aria-modal="true"
       aria-label="管理我的订阅"
     >
-      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-xl">
-        <div className="flex items-start justify-between gap-4">
+      <div className="flex max-h-[88dvh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 shadow-xl">
+        <div className="flex shrink-0 items-start justify-between gap-4">
           <div>
             <h2 className="text-base font-semibold text-slate-900">我的订阅池</h2>
             <p className="mt-0.5 text-xs text-slate-500">
@@ -72,12 +72,12 @@ export function SubscriptionModal({
           </button>
         </div>
 
-        <div className="mt-4 space-y-4">
+        <div className="mt-4 min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain pr-1">
           {renderGroup('海外主流 (Global)', globalModels)}
           {renderGroup('国内主流 (CN)', cnModels)}
         </div>
 
-        <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-3">
+        <div className="mt-4 flex shrink-0 items-center justify-between border-t border-slate-100 pt-3">
           <button
             type="button"
             onClick={onResetDefaults}

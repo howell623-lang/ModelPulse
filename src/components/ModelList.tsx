@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import { LIGHT_LABELS } from '../lib/decision.ts';
 import type { ModelStatusItem, SpeedFeel, TrafficLight } from '../types/status.ts';
 
@@ -11,6 +12,7 @@ interface ModelListProps {
   reportingId: string | null;
   onSelectActive: (id: string) => void;
   onReportSlow: (id: string) => void;
+  onReportDegraded: (id: string) => void;
 }
 
 const SPEED_LABELS: Record<SpeedFeel, string> = {
@@ -49,7 +51,10 @@ export function ModelList({
   reportingId,
   onSelectActive,
   onReportSlow,
+  onReportDegraded,
 }: ModelListProps) {
+  const [expandedRiskId, setExpandedRiskId] = useState<string | null>(null);
+
   if (models.length === 0) {
     return (
       <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
@@ -87,10 +92,42 @@ export function ModelList({
                 <span
                   className={`rounded-md border px-1.5 py-0.5 text-[11px] font-semibold tabular-nums ${scoreBadgeColor(m.light)}`}
                 >
-                  {LIGHT_LABELS[m.light]} · {m.congestionScore}分 · 体感{SPEED_LABELS[m.speedFeel]}
+                  {LIGHT_LABELS[m.light]} · 负载 {m.congestionScore}% · 体感{SPEED_LABELS[m.speedFeel]}
                 </span>
+                {m.degradationRisk === 'suspected' && (
+                  <button
+                    type="button"
+                    onClick={() => setExpandedRiskId((prev) => (prev === m.id ? null : m.id))}
+                    title={m.degradationReason || '基于负载与社区体感估算'}
+                    className="rounded-md border border-rose-200 bg-rose-50 px-1.5 py-0.5 text-[11px] font-semibold text-rose-700 transition hover:bg-rose-100"
+                  >
+                    ⚠️ 疑似降智 {expandedRiskId === m.id ? '▴' : '▾'}
+                  </button>
+                )}
+                {m.degradationRisk === 'watch' && (
+                  <button
+                    type="button"
+                    onClick={() => setExpandedRiskId((prev) => (prev === m.id ? null : m.id))}
+                    title={m.degradationReason || '基于负载与社区体感估算'}
+                    className="rounded-md border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[11px] font-semibold text-amber-700 transition hover:bg-amber-100"
+                  >
+                    ⚠️ 降智风险 {expandedRiskId === m.id ? '▴' : '▾'}
+                  </button>
+                )}
               </div>
               <p className="truncate text-xs text-slate-600">{m.advice}</p>
+              {expandedRiskId === m.id &&
+                (m.degradationRisk === 'suspected' || m.degradationRisk === 'watch') && (
+                  <p
+                    className={`rounded-lg px-2.5 py-1.5 text-[11px] leading-relaxed ${
+                      m.degradationRisk === 'suspected'
+                        ? 'bg-rose-50 text-rose-800'
+                        : 'bg-amber-50 text-amber-800'
+                    }`}
+                  >
+                    {m.degradationReason || '基于近期负载与社区体感估算，建议优先切备选。'}
+                  </p>
+                )}
             </div>
 
             <div className="flex shrink-0 items-center gap-2">
@@ -113,6 +150,14 @@ export function ModelList({
                 className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 disabled:opacity-50"
               >
                 {reportingId === m.id ? '上报中' : '很卡'}
+              </button>
+              <button
+                type="button"
+                disabled={reportingId === m.id}
+                onClick={() => onReportDegraded(m.id)}
+                className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 transition hover:border-amber-200 hover:bg-amber-50 hover:text-amber-700 disabled:opacity-50"
+              >
+                变傻
               </button>
             </div>
           </div>

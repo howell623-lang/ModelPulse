@@ -45,6 +45,17 @@ cat > "$CONTENTS_DIR/Info.plist" <<'PLIST'
   <string>ModelPulse</string>
   <key>CFBundlePackageType</key>
   <string>APPL</string>
+  <key>CFBundleURLTypes</key>
+  <array>
+    <dict>
+      <key>CFBundleURLName</key>
+      <string>com.modelpulse.menubar.url</string>
+      <key>CFBundleURLSchemes</key>
+      <array>
+        <string>modelpulse</string>
+      </array>
+    </dict>
+  </array>
   <key>CFBundleShortVersionString</key>
   <string>0.2.0</string>
   <key>CFBundleVersion</key>

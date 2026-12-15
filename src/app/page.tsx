@@ -6,14 +6,18 @@ import { ModelList } from '../components/ModelList.tsx';
 import { ProPreviewModal } from '../components/ProPreviewModal.tsx';
 import { SubscriptionModal } from '../components/SubscriptionModal.tsx';
 import { MODELS_CONFIG } from '../config/models.config.ts';
-import { computeDecision, LIGHT_LABELS, SCENARIO_LABELS } from '../lib/decision.ts';
+import { compareModelsByScenario, computeDecision, LIGHT_LABELS, SCENARIO_LABELS } from '../lib/decision.ts';
 import type { Region, Scenario, StatusApiResponse } from '../types/status.ts';
 
 const STORAGE_SUBS_KEY = 'modelpulse_subscriptions_v1';
 const STORAGE_ACTIVE_KEY = 'modelpulse_active_model_v1';
 const STORAGE_DEVICE_KEY = 'modelpulse_device_id_v1';
+const STORAGE_PRO_KEY = 'modelpulse_pro_license_key_v1';
+const STORAGE_UPDATED_AT_KEY = 'modelpulse_config_updated_at_v1';
 const POLL_INTERVAL_MS = 60_000;
 
+const VALID_MODEL_ID_SET = new Set(MODELS_CONFIG.map((m) => m.id));
+const VALID_SCENES = new Set<Scenario>(['general', 'writing', 'coding']);
 const DEFAULT_SUBSCRIBED_IDS = MODELS_CONFIG.filter((m) => m.defaultSelected).map((m) => m.id);
 
 function getOrCreateDeviceId(): string {
@@ -40,24 +44,167 @@ export default function HomePage() {
   const [proModalOpen, setProModalOpen] = useState<boolean>(false);
   const [reportingId, setReportingId] = useState<string | null>(null);
   const [reportFeedback, setReportFeedback] = useState<Record<string, string>>({});
+  const [proLicenseKey, setProLicenseKey] = useState<string | null>(null);
   const [notifPerm, setNotifPerm] = useState<NotificationPermission | 'unsupported'>('default');
   const lastNotifiedRef = useRef<string | null>(null);
   const lastFetchTimeRef = useRef<number>(0);
+  const localUpdatedAtRef = useRef<number>(0);
 
-  // Hydrate localStorage preferences on mount
+  const applyConfigLocally = useCallback(
+    (nextSubs: string[], nextScene: Scenario, nextActive: string | null, updatedAtMs: number) => {
+      setSubscribedIds(nextSubs);
+      setScenario(nextScene);
+      setActiveModelId(nextActive);
+      localUpdatedAtRef.current = updatedAtMs;
+      try {
+        localStorage.setItem(STORAGE_SUBS_KEY, JSON.stringify(nextSubs));
+        if (nextActive) {
+          localStorage.setItem(STORAGE_ACTIVE_KEY, nextActive);
+        } else {
+          localStorage.removeItem(STORAGE_ACTIVE_KEY);
+        }
+        localStorage.setItem(STORAGE_UPDATED_AT_KEY, String(updatedAtMs));
+      } catch {
+        // ignore storage errors
+      }
+    },
+    [],
+  );
+
+  const pushCloudSync = useCallback(
+    async (
+      key: string,
+      subs: string[],
+      sceneVal: Scenario,
+      activeId: string | null,
+      updatedAtMs: number,
+    ) => {
+      try {
+        await fetch('/api/sync', {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-license-key': key,
+          },
+          body: JSON.stringify({
+            subscriptions: subs,
+            scene: sceneVal,
+            activeModelId: activeId,
+            updatedAt: updatedAtMs,
+          }),
+        });
+      } catch {
+        // ignore transient sync error
+      }
+    },
+    [],
+  );
+
+  const pullCloudSync = useCallback(
+    async (
+      key: string,
+      fallbackSubs: string[],
+      fallbackScene: Scenario,
+      fallbackActive: string | null,
+    ) => {
+      try {
+        const res = await fetch('/api/sync', {
+          headers: { 'x-license-key': key },
+          cache: 'no-store',
+        });
+        if (!res.ok) return;
+        const json = (await res.json()) as {
+          ok?: boolean;
+          data?: {
+            subscriptions: string[];
+            scene: Scenario;
+            activeModelId: string | null;
+            updatedAt: number;
+          } | null;
+        };
+        const remote = json.data;
+        if (remote && remote.updatedAt > localUpdatedAtRef.current) {
+          const validSubs = remote.subscriptions.filter((id) => VALID_MODEL_ID_SET.has(id));
+          if (validSubs.length > 0) {
+            const validScene = VALID_SCENES.has(remote.scene) ? remote.scene : 'general';
+            const validActive =
+              remote.activeModelId && VALID_MODEL_ID_SET.has(remote.activeModelId)
+                ? remote.activeModelId
+                : null;
+            applyConfigLocally(validSubs, validScene, validActive, remote.updatedAt);
+          }
+        } else if (!remote || localUpdatedAtRef.current > remote.updatedAt) {
+          const ts = localUpdatedAtRef.current || Date.now();
+          localUpdatedAtRef.current = ts;
+          await pushCloudSync(key, fallbackSubs, fallbackScene, fallbackActive, ts);
+        }
+      } catch {
+        // ignore transient sync error
+      }
+    },
+    [applyConfigLocally, pushCloudSync],
+  );
+
+  // Hydrate URL params, localStorage preferences, and Pro sync on mount
   useEffect(() => {
+    let initialSubs = DEFAULT_SUBSCRIBED_IDS;
+    let initialScene: Scenario = 'general';
+    let initialActive: string | null = null;
+    let initialUpdatedAt = 0;
+    let savedProKey: string | null = null;
+
     try {
       const savedSubs = localStorage.getItem(STORAGE_SUBS_KEY);
       if (savedSubs) {
         const parsed = JSON.parse(savedSubs) as unknown;
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          setSubscribedIds(parsed.filter((x): x is string => typeof x === 'string'));
+        if (Array.isArray(parsed)) {
+          const valid = parsed.filter((x): x is string => typeof x === 'string' && VALID_MODEL_ID_SET.has(x));
+          if (valid.length > 0) initialSubs = valid;
         }
       }
       const savedActive = localStorage.getItem(STORAGE_ACTIVE_KEY);
-      if (savedActive) setActiveModelId(savedActive);
+      if (savedActive && VALID_MODEL_ID_SET.has(savedActive)) {
+        initialActive = savedActive;
+      }
+      const savedTs = Number(localStorage.getItem(STORAGE_UPDATED_AT_KEY) || '0');
+      if (Number.isFinite(savedTs) && savedTs > 0) {
+        initialUpdatedAt = savedTs;
+      }
+      savedProKey = localStorage.getItem(STORAGE_PRO_KEY);
     } catch {
       // ignore storage errors
+    }
+
+    // URL linkage from macOS (?subs=...&scene=...&active=...)
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      const hasSyncParams = params.has('subs') || params.has('scene') || params.has('active');
+      if (hasSyncParams) {
+        const rawSubs = params.get('subs');
+        if (rawSubs) {
+          const parsedSubs = rawSubs
+            .split(',')
+            .map((s) => s.trim())
+            .filter((s) => VALID_MODEL_ID_SET.has(s));
+          if (parsedSubs.length > 0) initialSubs = parsedSubs;
+        }
+        const rawScene = params.get('scene');
+        if (rawScene && VALID_SCENES.has(rawScene as Scenario)) {
+          initialScene = rawScene as Scenario;
+        }
+        if (params.has('active')) {
+          const rawActive = (params.get('active') || '').trim();
+          initialActive = rawActive && VALID_MODEL_ID_SET.has(rawActive) ? rawActive : null;
+        }
+        initialUpdatedAt = Date.now();
+        window.history.replaceState({}, '', window.location.pathname);
+      }
+    }
+
+    applyConfigLocally(initialSubs, initialScene, initialActive, initialUpdatedAt);
+    if (savedProKey) {
+      setProLicenseKey(savedProKey);
+      void pullCloudSync(savedProKey, initialSubs, initialScene, initialActive);
     }
 
     if (typeof window !== 'undefined' && 'Notification' in window) {
@@ -65,7 +212,7 @@ export default function HomePage() {
     } else {
       setNotifPerm('unsupported');
     }
-  }, []);
+  }, [applyConfigLocally, pullCloudSync]);
 
   const fetchStatus = useCallback(async (targetScenario: Scenario) => {
     setLoading(true);
@@ -109,6 +256,9 @@ export default function HomePage() {
       if (Date.now() - lastFetchTimeRef.current >= POLL_INTERVAL_MS) {
         void fetchStatus(scenario);
       }
+      if (proLicenseKey) {
+        void pullCloudSync(proLicenseKey, subscribedIds, scenario, activeModelId);
+      }
       startPolling();
     };
 
@@ -118,7 +268,7 @@ export default function HomePage() {
       if (timer) clearInterval(timer);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
-  }, [fetchStatus, scenario]);
+  }, [fetchStatus, scenario, proLicenseKey, pullCloudSync, subscribedIds, activeModelId]);
 
   const allModels = statusData?.models ?? [];
 
@@ -141,7 +291,7 @@ export default function HomePage() {
 
     if (typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'granted') {
       new Notification(`ModelPulse 切换提醒：${degraded.shortName} 当前${LIGHT_LABELS[degraded.light]}`, {
-        body: `建议切换至 ${rec.shortName}（${LIGHT_LABELS[rec.light]} · ${rec.congestionScore}分）`,
+        body: `建议切换至 ${rec.shortName}（${LIGHT_LABELS[rec.light]} · 负载 ${rec.congestionScore}%）`,
       });
     }
   }, [decision]);
@@ -152,9 +302,27 @@ export default function HomePage() {
       const aSub = subscribedIds.includes(a.id) ? 0 : 1;
       const bSub = subscribedIds.includes(b.id) ? 0 : 1;
       if (aSub !== bSub) return aSub - bSub;
-      return b.scenarioScores[scenario] - a.scenarioScores[scenario];
+      return compareModelsByScenario(a, b, scenario);
     });
   }, [allModels, region, subscribedIds, scenario]);
+
+  const recordLocalChange = (nextSubs: string[], nextScene: Scenario, nextActive: string | null) => {
+    const ts = Date.now();
+    localUpdatedAtRef.current = ts;
+    try {
+      localStorage.setItem(STORAGE_UPDATED_AT_KEY, String(ts));
+    } catch {
+      // ignore
+    }
+    if (proLicenseKey) {
+      void pushCloudSync(proLicenseKey, nextSubs, nextScene, nextActive, ts);
+    }
+  };
+
+  const handleSelectScenario = (nextScene: Scenario) => {
+    setScenario(nextScene);
+    recordLocalChange(subscribedIds, nextScene, activeModelId);
+  };
 
   const handleToggleSubscription = (id: string) => {
     setSubscribedIds((prev) => {
@@ -166,6 +334,7 @@ export default function HomePage() {
       } catch {
         // ignore
       }
+      recordLocalChange(next, scenario, activeModelId);
       return next;
     });
   };
@@ -177,6 +346,7 @@ export default function HomePage() {
     } catch {
       // ignore
     }
+    recordLocalChange(DEFAULT_SUBSCRIBED_IDS, scenario, activeModelId);
   };
 
   const handleSelectActive = (id: string) => {
@@ -191,19 +361,48 @@ export default function HomePage() {
     } catch {
       // ignore
     }
+    recordLocalChange(subscribedIds, scenario, next);
 
     if (next && typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'default') {
       void Notification.requestPermission().then((perm) => setNotifPerm(perm));
     }
   };
 
-  const handleReportSlow = async (id: string) => {
+  const handleSyncToDesktop = () => {
+    const params = new URLSearchParams({
+      subs: subscribedIds.join(','),
+      scene: scenario,
+      active: activeModelId || '',
+    });
+    window.location.href = `modelpulse://sync?${params.toString()}`;
+  };
+
+  const handleLicenseActivated = (key: string) => {
+    setProLicenseKey(key);
+    try {
+      localStorage.setItem(STORAGE_PRO_KEY, key);
+    } catch {
+      // ignore
+    }
+    void pullCloudSync(key, subscribedIds, scenario, activeModelId);
+  };
+
+  const handleLicenseDeactivated = () => {
+    setProLicenseKey(null);
+    try {
+      localStorage.removeItem(STORAGE_PRO_KEY);
+    } catch {
+      // ignore
+    }
+  };
+
+  const handleReportSlow = async (id: string, type: 'slow' | 'degraded' = 'slow') => {
     setReportingId(id);
     try {
       const res = await fetch('/api/report', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ modelId: id, deviceId: getOrCreateDeviceId() }),
+        body: JSON.stringify({ modelId: id, deviceId: getOrCreateDeviceId(), type }),
       });
       if (res.status === 429) {
         setReportFeedback((prev) => ({ ...prev, [id]: '10分钟内已上报' }));
@@ -213,7 +412,10 @@ export default function HomePage() {
         setReportFeedback((prev) => ({ ...prev, [id]: '上报失败' }));
         return;
       }
-      setReportFeedback((prev) => ({ ...prev, [id]: '已上报 +1' }));
+      setReportFeedback((prev) => ({
+        ...prev,
+        [id]: type === 'degraded' ? '已上报变傻 +1' : '已上报很卡 +1',
+      }));
       void fetchStatus(scenario);
     } catch {
       setReportFeedback((prev) => ({ ...prev, [id]: '网络异常' }));
@@ -233,7 +435,7 @@ export default function HomePage() {
             ModelPulse
           </h1>
           <p className="text-xs text-slate-500">
-            AI 订阅实时路况 · 免登录 · 0-35 绿 / 36-70 橙 / 71-100 红
+            AI 订阅实时路况 · 免登录 · 0-35% 绿 / 36-70% 橙 / 71-100% 红
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -253,9 +455,13 @@ export default function HomePage() {
           <button
             type="button"
             onClick={() => setProModalOpen(true)}
-            className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 shadow-2xs transition hover:bg-slate-50"
+            className={`rounded-lg border px-3 py-1.5 text-xs font-medium shadow-2xs transition ${
+              proLicenseKey
+                ? 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
+                : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+            }`}
           >
-            桌面版 / Pro
+            {proLicenseKey ? 'Pro 已同步' : '桌面版 / Pro'}
           </button>
         </div>
       </header>
@@ -269,9 +475,9 @@ export default function HomePage() {
           <div>
             <strong>切换提醒：</strong>
             你正在使用的 <strong>{decision.activeDegraded.shortName}</strong> 当前
-            {LIGHT_LABELS[decision.activeDegraded.light]}（{decision.activeDegraded.congestionScore}分），
+            {LIGHT_LABELS[decision.activeDegraded.light]}（负载 {decision.activeDegraded.congestionScore}%），
             建议切换至 <strong>{decision.recommended.shortName}</strong>（
-            {LIGHT_LABELS[decision.recommended.light]} · {decision.recommended.congestionScore}分）。
+            {LIGHT_LABELS[decision.recommended.light]} · 负载 {decision.recommended.congestionScore}%）。
           </div>
           <button
             type="button"
@@ -300,7 +506,7 @@ export default function HomePage() {
               <button
                 key={item}
                 type="button"
-                onClick={() => setScenario(item)}
+                onClick={() => handleSelectScenario(item)}
                 className={`rounded-lg px-3 py-1 text-xs font-medium transition ${
                   scenario === item
                     ? 'bg-slate-900 text-white'
@@ -335,13 +541,36 @@ export default function HomePage() {
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setSubsModalOpen(true)}
-          className="rounded-xl border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-medium text-slate-800 shadow-2xs transition hover:bg-slate-50"
-        >
-          我的订阅 ({subscribedIds.length})
-        </button>
+        <div className="flex items-center gap-2">
+          {!proLicenseKey && (
+            <button
+              type="button"
+              onClick={handleSyncToDesktop}
+              className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 shadow-2xs transition hover:bg-slate-50"
+            >
+              同步到桌面端
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => setSubsModalOpen(true)}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-blue-700"
+          >
+            <svg
+              className="h-3.5 w-3.5"
+              viewBox="0 0 20 20"
+              fill="currentColor"
+              aria-hidden="true"
+            >
+              <path
+                fillRule="evenodd"
+                d="M16.704 4.153a.75.75 0 01.143 1.052l-8 10.5a.75.75 0 01-1.127.075l-4.5-4.5a.75.75 0 011.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 011.05-.143z"
+                clipRule="evenodd"
+              />
+            </svg>
+            我的订阅 ({subscribedIds.length})
+          </button>
+        </div>
       </section>
 
       {errorMsg && (
@@ -364,7 +593,8 @@ export default function HomePage() {
             reportFeedback={reportFeedback}
             reportingId={reportingId}
             onSelectActive={handleSelectActive}
-            onReportSlow={(id) => void handleReportSlow(id)}
+            onReportSlow={(id) => void handleReportSlow(id, 'slow')}
+            onReportDegraded={(id) => void handleReportSlow(id, 'degraded')}
           />
         )}
       </section>
@@ -402,7 +632,13 @@ export default function HomePage() {
         onClose={() => setSubsModalOpen(false)}
       />
 
-      <ProPreviewModal open={proModalOpen} onClose={() => setProModalOpen(false)} />
+      <ProPreviewModal
+        open={proModalOpen}
+        onClose={() => setProModalOpen(false)}
+        proLicenseKey={proLicenseKey}
+        onLicenseActivated={handleLicenseActivated}
+        onLicenseDeactivated={handleLicenseDeactivated}
+      />
     </main>
   );
 }

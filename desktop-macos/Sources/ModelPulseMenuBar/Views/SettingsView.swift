@@ -8,6 +8,7 @@ struct SettingsView: View {
     @State private var shellDraft: String = ""
     @State private var urlDraft: String = ""
     @State private var savedHint: Bool = false
+    @State private var licenseInput: String = ""
 
     var body: some View {
         ScrollView {
@@ -47,21 +48,88 @@ struct SettingsView: View {
 
                     Divider()
 
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Pro 授权状态")
+                                    .font(.caption.weight(.semibold))
+                                Text(store.isPro ? "Pro 已激活（7 天离线宽限 · 1 分钟刷新）" : "免费版（最多 3 订阅 · 5 分钟刷新 · 含赞助）")
+                                    .font(.caption2)
+                                    .foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            if !store.isPro {
+                                Button("购买激活码") {
+                                    store.openUpgradePage()
+                                }
+                                .buttonStyle(.link)
+                                .font(.caption2)
+                            }
+                        }
+
+                        if store.isPro {
+                            HStack {
+                                Text("激活码：\(store.maskedLicenseKey ?? "已绑定")")
+                                    .font(.caption2)
+                                    .foregroundStyle(.secondary)
+                                Spacer()
+                                Button("解绑") {
+                                    store.deactivateLicense()
+                                    licenseInput = ""
+                                }
+                                .buttonStyle(.bordered)
+                                .controlSize(.mini)
+                                .tint(.red)
+                            }
+                        } else {
+                            HStack(spacing: 6) {
+                                TextField("输入 Pro License Key", text: $licenseInput)
+                                    .textFieldStyle(.roundedBorder)
+                                    .font(.caption)
+                                Button(store.isVerifyingLicense ? "验证中..." : "激活 Pro") {
+                                    Task { await store.activateLicense(key: licenseInput) }
+                                }
+                                .buttonStyle(.borderedProminent)
+                                .controlSize(.small)
+                                .disabled(store.isVerifyingLicense)
+                            }
+                        }
+
+                        if let feedback = store.licenseFeedback {
+                            Text(feedback)
+                                .font(.caption2)
+                                .foregroundStyle(store.isPro ? .green : .orange)
+                        }
+                    }
+
+                    Divider()
+
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text("Pro 权限模拟开关")
-                                .font(.caption.weight(.semibold))
-                            Text(store.isPro ? "已开启：隐藏赞助条 + 解锁一键切换" : "免费版：显示赞助条")
+                            HStack(spacing: 4) {
+                                Text("恢复畅通提醒")
+                                    .font(.caption.weight(.semibold))
+                                if !store.isPro {
+                                    Text("PRO")
+                                        .font(.system(size: 8, weight: .bold))
+                                        .padding(.horizontal, 4)
+                                        .padding(.vertical, 1)
+                                        .background(Color.secondary.opacity(0.2))
+                                        .clipShape(Capsule())
+                                }
+                            }
+                            Text("关注模型从橙/红恢复绿灯时发送系统通知")
                                 .font(.caption2)
                                 .foregroundStyle(.secondary)
                         }
                         Spacer()
                         Toggle("", isOn: Binding(
-                            get: { store.isPro },
-                            set: { store.setPro($0) }
+                            get: { store.recoveryNotifyEnabled },
+                            set: { store.setRecoveryNotifyEnabled($0) }
                         ))
                         .labelsHidden()
                         .toggleStyle(.switch)
+                        .disabled(!store.isPro)
                     }
                 }
                 .padding(8)
@@ -69,9 +137,33 @@ struct SettingsView: View {
                 .clipShape(RoundedRectangle(cornerRadius: 8))
 
                 // Subscription selection
-                Text("我的订阅池（仅展示已选）")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.secondary)
+                HStack {
+                    Text("我的订阅池（仅展示已选）")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    Text(store.isPro ? "Pro 不限数量" : "免费版 \(store.subscribedIds.count)/\(DefaultModelURLs.freeMaxSubscriptions)")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                }
+
+                if let prompt = store.proPromptMessage {
+                    HStack(spacing: 6) {
+                        Text(prompt)
+                            .font(.caption2)
+                            .foregroundStyle(.orange)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Spacer()
+                        Button("升级") {
+                            store.openUpgradePage()
+                        }
+                        .buttonStyle(.bordered)
+                        .controlSize(.mini)
+                    }
+                    .padding(6)
+                    .background(Color.orange.opacity(0.1))
+                    .clipShape(RoundedRectangle(cornerRadius: 6))
+                }
 
                 LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 6) {
                     ForEach(store.models) { model in
@@ -160,9 +252,10 @@ struct SettingsView: View {
                     .controlSize(.small)
                 }
             }
-            .padding(12)
+            .padding(16)
         }
-        .frame(width: 320, height: 470)
+        .frame(width: 360, height: 480)
+        .background(Color(nsColor: .windowBackgroundColor))
     }
 
     private func loadDraft(for modelId: String) {

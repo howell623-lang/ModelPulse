@@ -6,6 +6,10 @@ export type TrafficLight = 'green' | 'yellow' | 'red';
 
 export type SpeedFeel = 'fast' | 'medium' | 'slow';
 
+export type DegradationRisk = 'none' | 'watch' | 'suspected';
+
+export type CrowdReportType = 'slow' | 'degraded';
+
 export type OfficialIndicator = 'none' | 'minor' | 'major' | 'critical' | 'unknown';
 
 export type OfficialStatusType =
@@ -54,6 +58,8 @@ export interface ModelSignals {
   ttftMs: number | null;
   tps: number | null;
   crowdReports15m: number;
+  degradedReports30m?: number;
+  communityDegradeHits?: number;
   sourceMode: 'live' | 'status_only' | 'tidal_crowd';
 }
 
@@ -72,6 +78,8 @@ export interface ModelStatusItem {
   congestionScore: number;
   speedFeel: SpeedFeel;
   advice: string;
+  degradationRisk?: DegradationRisk;
+  degradationReason?: string;
   scenarioScores: Record<Scenario, number>;
   signals: ModelSignals;
 }
