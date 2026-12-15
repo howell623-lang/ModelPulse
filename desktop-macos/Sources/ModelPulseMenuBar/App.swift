@@ -32,7 +32,8 @@ struct ModelPulseMenuBarApp: App {
             scoreText = "--"
         }
 
-        return Text("\(dotSymbol) \(scoreText)")
+        let labelText = store.isPro ? "\(dotSymbol) \(scoreText)" : dotSymbol
+        return Text(labelText)
             .font(.system(size: 12, weight: .medium, design: .rounded))
     }
 }
