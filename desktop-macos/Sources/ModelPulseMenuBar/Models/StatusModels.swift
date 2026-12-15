@@ -1,5 +1,16 @@
 import Foundation
 
+enum AppLocale {
+    static var isChinese: Bool {
+        let lang = Locale.preferredLanguages.first?.lowercased() ?? ""
+        return lang.hasPrefix("zh")
+    }
+
+    static func t(_ zh: String, _ en: String) -> String {
+        isChinese ? zh : en
+    }
+}
+
 enum Scenario: String, CaseIterable, Codable, Identifiable {
     case general
     case writing
@@ -9,9 +20,9 @@ enum Scenario: String, CaseIterable, Codable, Identifiable {
 
     var label: String {
         switch self {
-        case .general: return "日常"
-        case .writing: return "写作"
-        case .coding: return "代码"
+        case .general: return AppLocale.t("日常", "General")
+        case .writing: return AppLocale.t("写作", "Writing")
+        case .coding: return AppLocale.t("代码", "Coding")
         }
     }
 }
@@ -23,9 +34,9 @@ enum TrafficLight: String, Codable {
 
     var label: String {
         switch self {
-        case .green: return "畅通"
-        case .yellow: return "偏挤"
-        case .red: return "拥堵"
+        case .green: return AppLocale.t("畅通", "Smooth")
+        case .yellow: return AppLocale.t("偏挤", "Busy")
+        case .red: return AppLocale.t("拥堵", "Congested")
         }
     }
 }
@@ -37,9 +48,9 @@ enum SpeedFeel: String, Codable {
 
     var label: String {
         switch self {
-        case .fast: return "快"
-        case .medium: return "中"
-        case .slow: return "慢"
+        case .fast: return AppLocale.t("快", "Fast")
+        case .medium: return AppLocale.t("中", "Med")
+        case .slow: return AppLocale.t("慢", "Slow")
         }
     }
 }

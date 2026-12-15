@@ -37,7 +37,7 @@ struct PopoverView: View {
                 }
                 Spacer()
                 if store.isOfflineFallback {
-                    Text("离线缓存")
+                    Text(AppLocale.t("离线缓存", "Offline"))
                         .font(.system(size: 12))
                         .foregroundStyle(.orange)
                 }
@@ -45,14 +45,14 @@ struct PopoverView: View {
                     store.openWebDashboard()
                 } label: {
                     HStack(spacing: 4) {
-                        Text("网页版")
+                        Text(AppLocale.t("网页版", "Web"))
                         Image(systemName: "arrow.up.right.square")
                     }
                     .font(.system(size: 12.5, weight: .medium))
                     .foregroundStyle(.secondary)
                 }
                 .buttonStyle(.plain)
-                .help("打开 Web 面板")
+                .help(AppLocale.t("打开 Web 面板", "Open Web Dashboard"))
 
                 Button {
                     Task { await store.refresh() }
@@ -76,7 +76,7 @@ struct PopoverView: View {
                             NSWorkspace.shared.open(url)
                         }
                     } label: {
-                        Text("发现新版本 v\(update.version) · 前往下载")
+                        Text(AppLocale.t("发现新版本 v\(update.version) · 前往下载", "New version v\(update.version) · Download"))
                             .font(.caption2.weight(.medium))
                             .foregroundStyle(.blue)
                             .lineLimit(1)
@@ -161,7 +161,7 @@ struct PopoverView: View {
 
                         Spacer()
 
-                        Button("去广告") {
+                        Button(AppLocale.t("去广告", "Remove Ads")) {
                             store.openUpgradePage()
                         }
                         .buttonStyle(.plain)
@@ -171,7 +171,7 @@ struct PopoverView: View {
                 }
 
                 HStack(spacing: 10) {
-                    Button("设置") {
+                    Button(AppLocale.t("设置", "Settings")) {
                         showingSettings = true
                     }
                     .buttonStyle(.plain)
@@ -220,7 +220,9 @@ struct PopoverView: View {
         let risk = model.degradationRisk ?? .none
         let isRiskExpanded = expandedRiskModelId == model.id
         let riskColor: Color = risk == .suspected ? .red : (risk == .watch ? .orange : .green)
-        let riskLabel: String = risk == .suspected ? "疑似降智" : (risk == .watch ? "降智风险" : "智力正常")
+        let riskLabel: String = risk == .suspected
+            ? AppLocale.t("疑似降智", "Suspected Drop")
+            : (risk == .watch ? AppLocale.t("降智风险", "IQ Risk") : AppLocale.t("智力正常", "Normal IQ"))
         return VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 8) {
                 Circle()
@@ -252,7 +254,7 @@ struct PopoverView: View {
                         .buttonStyle(.plain)
                         .help(model.degradationReason ?? "点击查看降智判断依据")
                     }
-                    Text("负载 \(model.congestionScore)% · \(model.speedFeel.label)")
+                    Text(AppLocale.t("负载 \(model.congestionScore)% · \(model.speedFeel.label)", "Load \(model.congestionScore)% · \(model.speedFeel.label)"))
                         .font(.system(size: 12.5))
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
@@ -260,7 +262,7 @@ struct PopoverView: View {
 
                 Spacer(minLength: 4)
 
-                Button(isReporting ? "..." : "很卡") {
+                Button(isReporting ? "..." : AppLocale.t("很卡", "Slow")) {
                     Task { await store.reportCongestion(for: model, type: "slow") }
                 }
                 .buttonStyle(.bordered)
@@ -268,9 +270,9 @@ struct PopoverView: View {
                 .font(.system(size: 12))
                 .tint(.orange)
                 .disabled(store.reportingModelId != nil)
-                .help("上报「\(model.shortName)」当前很卡")
+                .help(AppLocale.t("上报「\(model.shortName)」当前很卡", "Report \(model.shortName) as slow"))
 
-                Button("变傻") {
+                Button(AppLocale.t("变傻", "Dumbed")) {
                     Task { await store.reportCongestion(for: model, type: "degraded") }
                 }
                 .buttonStyle(.bordered)
@@ -278,9 +280,9 @@ struct PopoverView: View {
                 .font(.system(size: 12))
                 .tint(.purple)
                 .disabled(store.reportingModelId != nil)
-                .help("上报「\(model.shortName)」疑似降智/变傻")
+                .help(AppLocale.t("上报「\(model.shortName)」疑似降智/变傻", "Report \(model.shortName) intelligence drop"))
 
-                Button(isActive ? "在用✓" : "在用") {
+                Button(isActive ? AppLocale.t("在用✓", "Using✓") : AppLocale.t("在用", "Use")) {
                     store.toggleActive(model.id)
                 }
                 .buttonStyle(.bordered)
@@ -288,7 +290,7 @@ struct PopoverView: View {
                 .font(.system(size: 12))
                 .tint(isActive ? .blue : .gray)
 
-                Button("切换") {
+                Button(AppLocale.t("切换", "Switch")) {
                     store.triggerOneClickSwitch(to: model)
                 }
                 .buttonStyle(.borderedProminent)
@@ -354,7 +356,7 @@ struct PopoverView: View {
                     Image(systemName: showTidalForecast && store.isPro ? "chevron.down" : "chevron.right")
                         .font(.system(size: 9, weight: .semibold))
                         .foregroundStyle(.secondary)
-                    Text("错峰参考 · 未来12h")
+                    Text(AppLocale.t("错峰参考 · 未来12h", "Off-Peak Forecast · 12h"))
                         .font(.caption2.weight(.semibold))
                         .foregroundStyle(.secondary)
                     if let target = store.primaryModel {
@@ -444,13 +446,13 @@ struct PopoverView: View {
             }
             HStack(spacing: 8) {
                 Spacer()
-                Button("输入激活码") {
+                Button(AppLocale.t("输入激活码", "License Key")) {
                     store.dismissProPrompt()
                     showingSettings = true
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.mini)
-                Button("去升级") {
+                Button(AppLocale.t("去升级", "Upgrade")) {
                     store.openUpgradePage()
                 }
                 .buttonStyle(.borderedProminent)

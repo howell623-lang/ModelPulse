@@ -7,7 +7,13 @@ import { ProPreviewModal } from '../components/ProPreviewModal.tsx';
 import { SubscriptionModal } from '../components/SubscriptionModal.tsx';
 import { MODELS_CONFIG } from '../config/models.config.ts';
 import { compareModelsByScenario, computeDecision, LIGHT_LABELS } from '../lib/decision.ts';
-import { detectInitialLang, STORAGE_LANG_KEY, UI_TEXT, type Lang } from '../lib/i18n.ts';
+import {
+  detectInitialLang,
+  LANG_OPTIONS,
+  STORAGE_LANG_KEY,
+  UI_TEXT,
+  type Lang,
+} from '../lib/i18n.ts';
 import type { Region, Scenario, StatusApiResponse } from '../types/status.ts';
 
 const STORAGE_SUBS_KEY = 'modelpulse_subscriptions_v1';
@@ -56,8 +62,7 @@ export default function HomePage() {
     setLang(detectInitialLang());
   }, []);
 
-  const toggleLang = () => {
-    const next: Lang = lang === 'zh' ? 'en' : 'zh';
+  const handleSelectLang = (next: Lang) => {
     setLang(next);
     try {
       localStorage.setItem(STORAGE_LANG_KEY, next);
@@ -463,13 +468,18 @@ export default function HomePage() {
           >
             {t.manifesto} ↗
           </a>
-          <button
-            type="button"
-            onClick={toggleLang}
-            className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 shadow-2xs transition hover:bg-slate-50"
+          <select
+            aria-label="Language"
+            value={lang}
+            onChange={(e) => handleSelectLang(e.target.value as Lang)}
+            className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs font-semibold text-slate-700 shadow-2xs outline-none transition hover:bg-slate-50"
           >
-            {lang === 'zh' ? 'EN' : '中文'}
-          </button>
+            {LANG_OPTIONS.map((opt) => (
+              <option key={opt.code} value={opt.code}>
+                {opt.label}
+              </option>
+            ))}
+          </select>
           {activeModelId && notifPerm === 'default' && (
             <button
               type="button"
@@ -505,22 +515,7 @@ export default function HomePage() {
         >
           <div>
             <strong>{t.switchAlertTitle}</strong>
-            {lang === 'en' ? (
-              <>
-                Your active model <strong>{decision.activeDegraded.shortName}</strong> is currently{' '}
-                {t.lights[decision.activeDegraded.light]} ({t.loadPrefix}{' '}
-                {decision.activeDegraded.congestionScore}%). Consider switching to{' '}
-                <strong>{decision.recommended.shortName}</strong> ({t.lights[decision.recommended.light]} ·{' '}
-                {t.loadPrefix} {decision.recommended.congestionScore}%).
-              </>
-            ) : (
-              <>
-                你正在使用的 <strong>{decision.activeDegraded.shortName}</strong> 当前
-                {t.lights[decision.activeDegraded.light]}（负载 {decision.activeDegraded.congestionScore}%），
-                建议切换至 <strong>{decision.recommended.shortName}</strong>（
-                {t.lights[decision.recommended.light]} · 负载 {decision.recommended.congestionScore}%）。
-              </>
-            )}
+            {t.switchAlertBody(decision.activeDegraded, decision.recommended)}
           </div>
           <button
             type="button"
@@ -653,7 +648,7 @@ export default function HomePage() {
             rel="noopener noreferrer"
             className="font-medium text-slate-700 hover:text-slate-900 hover:underline"
           >
-            {lang === 'en' ? 'Sponsor' : '赞助'} · {sponsor.text}
+            {t.sponsorPrefix} · {sponsor.text}
           </a>
         ) : (
           <span>{t.footerDefault}</span>
@@ -670,6 +665,7 @@ export default function HomePage() {
       <SubscriptionModal
         open={subsModalOpen}
         subscribedIds={subscribedIds}
+        lang={lang}
         onToggle={handleToggleSubscription}
         onResetDefaults={handleResetSubscriptions}
         onClose={() => setSubsModalOpen(false)}
@@ -677,6 +673,7 @@ export default function HomePage() {
 
       <ProPreviewModal
         open={proModalOpen}
+        lang={lang}
         onClose={() => setProModalOpen(false)}
         proLicenseKey={proLicenseKey}
         onLicenseActivated={handleLicenseActivated}

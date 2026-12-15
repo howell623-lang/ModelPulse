@@ -49,11 +49,7 @@ export function DecisionCard({ decision, updatedAt, loading, lang, onRefresh }: 
   const t = UI_TEXT[lang];
   const backup = decision.alternative;
   const headline =
-    lang === 'en' && rec
-      ? `Top pick: ${rec.shortName} (${t.lights[rec.light]} · ${t.loadPrefix} ${rec.congestionScore}%)${
-          backup ? ` — Backup: ${backup.shortName}` : ''
-        }.`
-      : decision.headline;
+    lang !== 'zh' && rec ? t.topPickText(rec, backup) : decision.headline;
 
   return (
     <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6">

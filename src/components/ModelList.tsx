@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { UI_TEXT, type Lang } from '../lib/i18n.ts';
+import { localizeAdvice, localizeDegradation, UI_TEXT, type Lang } from '../lib/i18n.ts';
 import type {
   DegradationRisk,
   ModelStatusItem,
@@ -114,7 +114,7 @@ export function ModelList({
               <div className="flex flex-wrap items-center gap-2">
                 <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${dotColor(m.light)}`} />
                 <span className="font-semibold text-slate-900">
-                  {lang === 'en' ? m.shortName : m.name}
+                  {lang === 'zh' ? m.name : m.shortName}
                 </span>
                 <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[11px] font-medium text-slate-600">
                   {m.region === 'global' ? t.globalTag : t.cnTag}
@@ -128,15 +128,16 @@ export function ModelList({
                   className={`rounded-md border px-1.5 py-0.5 text-[11px] font-semibold tabular-nums ${scoreBadgeColor(m.light)}`}
                 >
                   {t.lights[m.light]} · {t.loadPrefix} {m.congestionScore}% · {t.speedPrefix}
-                  {lang === 'en' ? ` ${t.speeds[m.speedFeel]}` : t.speeds[m.speedFeel]}
+                  {lang === 'zh' ? t.speeds[m.speedFeel] : ` ${t.speeds[m.speedFeel]}`}
                 </span>
                 {(() => {
                   const q = qualityBadgeMeta(m.degradationRisk, lang);
+                  const localized = localizeDegradation(m, lang);
                   return (
                     <button
                       type="button"
                       onClick={() => setExpandedRiskId((prev) => (prev === m.id ? null : m.id))}
-                      title={m.degradationReason || t.evidenceFallback}
+                      title={localized.reason}
                       className={`inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[11px] font-semibold transition ${q.badge}`}
                     >
                       <span className={`h-1.5 w-1.5 rounded-full ${q.dot}`} />
@@ -145,15 +146,14 @@ export function ModelList({
                   );
                 })()}
               </div>
-              <p className="truncate text-xs text-slate-600">{m.advice}</p>
+              <p className="truncate text-xs text-slate-600">{localizeAdvice(m, lang)}</p>
               {expandedRiskId === m.id && (() => {
                 const q = qualityBadgeMeta(m.degradationRisk, lang);
-                const evidence = m.degradationEvidence ?? [];
+                const localized = localizeDegradation(m, lang);
+                const evidence = localized.evidence;
                 return (
                   <div className={`space-y-1.5 rounded-lg border px-3 py-2 text-[11px] leading-relaxed ${q.panel}`}>
-                    <div className="font-medium">
-                      {m.degradationReason || t.evidenceFallback}
-                    </div>
+                    <div className="font-medium">{localized.reason}</div>
                     {evidence.length > 0 && (
                       <ul className="space-y-1 text-[11px] opacity-90">
                         {evidence.map((ev, idx) => (
