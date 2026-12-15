@@ -1,6 +1,6 @@
 # ModelPulse Roadmap
 
-> 当前焦点：**M6：开源发布与分发闭环**
+> 当前焦点：**M8：商业化 License 与正式分发（已完成，v0.2.0 就绪）**
 
 ## Phase 1: 开源免费版 Web MVP（M0–M3）
 
@@ -44,8 +44,21 @@
 - [x] ~~在 `SettingsView` 增加 Agent 一键切换快捷填入模板（修改本地 JSON / 调用本地 CLI / 仅打开网页）~~
 - [x] ~~运行打包脚本并验收 `ModelPulse.app` 产物结构与可启动性~~
 
-### M6: 开源发布与分发闭环（当前阶段）
+### M6: 开源发布与分发闭环
 - [x] ~~更新 `package-app.sh` 自动打包 `ModelPulse-macOS.zip` 并输出 SHA256~~
 - [x] ~~更新 `README.md`、`README_CN.md` 与 `ProPreviewModal.tsx` 打通 GitHub Releases 下载引导~~
 - [x] ~~推送源码至 GitHub 公开仓库并发布 v0.1.0 Release（附 ModelPulse-macOS.zip）~~
 - [x] ~~重新部署 Vercel 生产环境并完成线上验证~~
+
+### M7: 桌面端功能补全与权限分级
+- [x] ~~补齐桌面端众包“很卡”上报按钮（直连 `/api/report` 与 429 冷却提示）~~
+- [x] ~~实现 Pro 专属双向状态通知（降级切走提醒 + 恢复畅通提醒独立开关）~~
+- [x] ~~实现 Pro 专属极简 24 小时错峰参考（默认折叠，基于双时区潮汐曲线展示未来 12h 预计空闲/高峰时段）~~
+- [x] ~~严格落实 Free / Pro 权限边界（菜单栏圆点/数字、3 订阅上限、300s/60s 刷新、禁用项引导、赞助位与去广告直达）~~
+- [x] ~~完成 `swift build`、`package-app.sh` 打包及 Free/Pro 双模式运行验收~~
+
+### M8: 商业化 License 与正式分发
+- [x] ~~接入真实 Pro License 激活与校验接口（`POST /api/license/verify`，支持 Lemon Squeezy 与测试激活码 + 7 天离线宽限）~~
+- [x] ~~完成客户端轻量版本更新检测（每 24h 检查 GitHub `releases/latest`）与官网 `ProPreviewModal` Free/Pro 升级引导~~
+- [x] ~~完成 Vercel 生产部署、`v0.2.0` 桌面端打包与 `verify:m8` 验收~~
+- [ ] 补充 macOS 公证（按需延后：当前沿用 ad-hoc 签名与右键打开引导，有付费收入后补 Apple Developer 公证）
