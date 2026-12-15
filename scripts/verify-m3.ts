@@ -15,11 +15,11 @@ function readText(relPath: string): string {
 function walkFiles(dir: string): string[] {
   const out: string[] = [];
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    if (['node_modules', '.next', '.git'].includes(entry.name)) continue;
+    if (['node_modules', '.next', '.git', '.build', 'dist', '.vercel'].includes(entry.name)) continue;
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) {
       out.push(...walkFiles(full));
-    } else {
+    } else if (entry.isFile()) {
       out.push(full);
     }
   }

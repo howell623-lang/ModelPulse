@@ -1,6 +1,6 @@
 # ModelPulse Roadmap
 
-> 当前焦点：**Phase 1（开源免费版 Web MVP，M0–M3）已全部完成**；下一阶段为 Phase 2（M4：桌面菜单栏客户端）。
+> 当前焦点：**M6：开源发布与分发闭环**
 
 ## Phase 1: 开源免费版 Web MVP（M0–M3）
 
@@ -25,13 +25,27 @@
 - [x] ~~编写中英双语 `README.md` 与 `README_CN.md`（含 PR 新增模型指南）~~
 - [x] ~~添加 MIT `LICENSE`、Vercel 一键部署配置、`vercel.json` 与 `.env.example`~~
 - [x] ~~60 秒自动刷新优化（后端 60s TTL、前端 60s 轮询、可见状态提示与 `visibilitychange` 节能控制）~~
-- [ ] Vercel 生产部署上线（`/` 与 `/api/status` 线上实测 HTTP 200）
+- [x] ~~Vercel 生产部署上线（`/` 与 `/api/status` 线上实测 HTTP 200）~~
 
 ---
 
 ## Phase 2: 桌面端商业化演进（M4 规划）
 
-### M4: 桌面菜单栏与 Agent 联动切换（规划中）
-- [ ] 免费版桌面端：顶部菜单栏状态图标 + 弹出卡片实时拥堵分 + 底部单行原生赞助位
-- [ ] Pro 版能力：顶部栏常驻拥堵数字、主动拥堵切换弹窗提醒、不限订阅数、高频刷新、去赞助位
-- [ ] Pro 核心卖点“一键切换 Agent 模型”：本地配置文件改写 / CLI 脚本 / 本地 Webhook 钩子联动，无钩子时一键直达网页/客户端
+### M4: 桌面菜单栏与 Agent 联动切换
+- [x] ~~设计 `desktop-macos/` 目录结构与本地切换映射 Schema（模型 -> 本地 Shell/CLI 命令或网页 URL）~~
+- [x] ~~搭建 SwiftUI (`MenuBarExtra`) 菜单栏状态图标（颜色点 + 拥堵数字）与 60 秒自动拉取/离线兜底~~
+- [x] ~~实现 320px 极简弹出卡片：一句话决策、3 场景切换、订阅池筛选、`我正在用` 与 macOS 原生通知提醒~~
+- [x] ~~实现 Pro 核心“一键切换”动作（执行预设本地 CLI/脚本或打开网页）、底部 `sponsor` 联动与 Free/Pro 本地模拟开关~~
+- [x] ~~完成 `swift build` 编译验证与 M4 验收脚本检查~~
+
+### M5: 桌面端独立打包与日常可用化
+- [x] ~~编写 `desktop-macos/scripts/package-app.sh`：Release 编译、生成 `AppIcon.icns`、`Info.plist`（`LSUIElement = true`）并打包 `ModelPulse.app`~~
+- [x] ~~在 `SettingsView` 接入 `SMAppService.mainApp` 开机自动启动开关~~
+- [x] ~~在 `SettingsView` 增加 Agent 一键切换快捷填入模板（修改本地 JSON / 调用本地 CLI / 仅打开网页）~~
+- [x] ~~运行打包脚本并验收 `ModelPulse.app` 产物结构与可启动性~~
+
+### M6: 开源发布与分发闭环（当前阶段）
+- [x] ~~更新 `package-app.sh` 自动打包 `ModelPulse-macOS.zip` 并输出 SHA256~~
+- [x] ~~更新 `README.md`、`README_CN.md` 与 `ProPreviewModal.tsx` 打通 GitHub Releases 下载引导~~
+- [ ] 推送源码至 GitHub 公开仓库并发布 `v0.1.0` Release（附 `ModelPulse-macOS.zip`）
+- [ ] 重新部署 Vercel 生产环境并完成线上验证

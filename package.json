@@ -9,7 +9,8 @@
     "verify:sources": "node scripts/verify-sources.ts",
     "verify:m1": "node scripts/verify-m1.ts",
     "verify:m2": "node scripts/verify-m2.ts",
-    "verify:m3": "node scripts/verify-m3.ts"
+    "verify:m3": "node scripts/verify-m3.ts",
+    "verify:m4": "node scripts/verify-m4.ts"
   },
   "dependencies": {
     "next": "^15.3.0",

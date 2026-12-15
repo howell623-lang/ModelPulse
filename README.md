@@ -30,8 +30,8 @@ ModelPulse is a **minimal, login-free traffic board**:
 ## Quick Start (3 Steps)
 
 ```bash
-git clone https://github.com/your-org/model-pulse.git
-cd model-pulse
+git clone https://github.com/howell623-lang/ModelPulse.git
+cd ModelPulse
 pnpm install && pnpm dev
 ```
 
@@ -43,9 +43,25 @@ Optional: copy `.env.example` to `.env.local` if you want to configure the botto
 
 ## One-Click Deploy
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fyour-org%2Fmodel-pulse)
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fhowell623-lang%2FModelPulse)
 
 ModelPulse is a standard Next.js App Router app with zero database dependencies and deploys out-of-the-box to Vercel.
+
+---
+
+## macOS Menu Bar App (Phase 2)
+
+> *[Screenshot Placeholder: ModelPulse macOS Menu Bar Popover]*
+
+Download `ModelPulse-macOS.zip` from [GitHub Releases](https://github.com/howell623-lang/ModelPulse/releases/latest), unzip, and drag `ModelPulse.app` into `/Applications`.
+
+- **Menu bar status**: Live colored dot + congestion score (`0-35` green / `36-70` orange / `71-100` red), auto-refreshes every 60s.
+- **Launch at Login**: Native macOS 13+ `SMAppService` toggle in Settings.
+- **One-Click Switch**: Built-in templates for updating local JSON config, running CLI commands, or opening web chat.
+- **First-launch note (unnotarized app)**: Right-click `ModelPulse.app` → **Open**, or run:
+  ```bash
+  xattr -cr /Applications/ModelPulse.app
+  ```
 
 ---
 

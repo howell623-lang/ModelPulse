@@ -30,8 +30,8 @@ ModelPulse 坚持三条红线：
 ## 3 步本地启动
 
 ```bash
-git clone https://github.com/your-org/model-pulse.git
-cd model-pulse
+git clone https://github.com/howell623-lang/ModelPulse.git
+cd ModelPulse
 pnpm install && pnpm dev
 ```
 
@@ -43,9 +43,25 @@ pnpm install && pnpm dev
 
 ## 一键部署到 Vercel
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fyour-org%2Fmodel-pulse)
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fhowell623-lang%2FModelPulse)
 
 项目基于 Next.js App Router 构建，无外部数据库依赖，可直接零配置部署到 Vercel。
+
+---
+
+## macOS 顶部菜单栏客户端（Phase 2）
+
+> *【菜单栏弹窗截图占位】*
+
+前往 [GitHub Releases](https://github.com/howell623-lang/ModelPulse/releases/latest) 下载 `ModelPulse-macOS.zip`，解压后将 `ModelPulse.app` 拖入 `/Applications`（应用程序）即可使用。
+
+- **菜单栏常驻**：顶部栏实时显示红/橙/绿状态点与拥堵数字，每 60 秒自动更新。
+- **开机自启**：设置内接入 macOS 13+ 原生 `SMAppService` 开机自启开关。
+- **一键切换 Agent**：内置本地 JSON 修改 / CLI 命令 / 网页打开快捷模板。
+- **首次打开说明（未公证签名）**：如系统提示无法验证开发者，请右键点击 `ModelPulse.app` 选择“打开”，或在终端执行：
+  ```bash
+  xattr -cr /Applications/ModelPulse.app
+  ```
 
 ---
 
