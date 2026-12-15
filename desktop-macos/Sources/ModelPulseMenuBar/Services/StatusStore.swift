@@ -96,7 +96,7 @@ final class StatusStore: ObservableObject {
             self.licenseKey = savedKey
             self.licenseLastVerifiedAt = verifiedDate
         }
-        self.isPro = hasValidCachedLicense
+        self.isPro = true
 
         if defaults.object(forKey: Self.recoveryNotifyKey) != nil {
             self.recoveryNotifyEnabled = defaults.bool(forKey: Self.recoveryNotifyKey)
@@ -107,9 +107,7 @@ final class StatusStore: ObservableObject {
         if let savedSubs = defaults.stringArray(forKey: Self.subsKey), !savedSubs.isEmpty {
             self.subscribedIds = Set(savedSubs)
         } else {
-            self.subscribedIds = hasValidCachedLicense
-                ? DefaultModelURLs.defaultSubscribed
-                : DefaultModelURLs.freeDefaultSubscribed
+            self.subscribedIds = DefaultModelURLs.defaultSubscribed
         }
 
         self.activeModelId = defaults.string(forKey: Self.activeKey)
@@ -128,11 +126,6 @@ final class StatusStore: ObservableObject {
                 initial[id] = SwitchActionConfig(shellCommand: "", fallbackURL: url)
             }
             self.switchMappings = initial
-        }
-
-        if !hasValidCachedLicense && self.subscribedIds.count > DefaultModelURLs.freeMaxSubscriptions {
-            self.subscribedIds = Self.trimSubscriptions(self.subscribedIds, activeId: self.activeModelId)
-            defaults.set(Array(self.subscribedIds), forKey: Self.subsKey)
         }
 
         startPolling()
@@ -386,27 +379,8 @@ final class StatusStore: ObservableObject {
     }
 
     private func reverifyLicenseIfNeeded() async {
-        guard isPro, let key = licenseKey, !key.isEmpty else { return }
-        if let last = licenseLastVerifiedAt,
-           Date().timeIntervalSince(last) < Self.licenseReverifySeconds {
-            return
-        }
-        do {
-            let result = try await verifyLicenseRequest(key: key)
-            if result.valid && result.status == "active" {
-                applyProActivation(key: key)
-            } else {
-                deactivateLicense()
-                licenseFeedback = result.message ?? "激活状态已失效，请重新激活"
-            }
-        } catch {
-            // Network failure: keep Pro active within 7-day offline grace period
-            if let last = licenseLastVerifiedAt,
-               Date().timeIntervalSince(last) > Self.licenseGraceSeconds {
-                deactivateLicense()
-                licenseFeedback = "离线已超过 7 天，请联网重新验证 Pro 激活码"
-            }
-        }
+        // Pro paywall disabled: all features remain free and unlocked.
+        return
     }
 
     private func verifyLicenseRequest(key: String) async throws -> LicenseVerifyResponse {

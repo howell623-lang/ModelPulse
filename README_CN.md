@@ -57,12 +57,11 @@ pnpm install && pnpm dev
 
 ---
 
-## macOS 顶部菜单栏客户端（`v0.2.0`）
+## macOS 顶部菜单栏客户端（`v0.2.0` · 完全免费开源）
 
 前往 [GitHub Releases](https://github.com/howell623-lang/ModelPulse/releases/latest) 下载 `ModelPulse-macOS.zip`，解压后将 `ModelPulse.app` 拖入 `/Applications`（应用程序）即可使用。
 
-- **免费版（Free）**：顶部菜单栏实时状态圆点、最多订阅 3 个模型、5 分钟自动刷新、支持“很卡 / 变傻”众包上报，以及免登录 Mac ↔ Web 双向联动（`modelpulse://`）。
-- **专业版（Pro · License 激活）**：顶部栏常驻「圆点 + 负载 %」、不限订阅模型数、1 分钟高频刷新、双向原生通知（拥堵切走 + 恢复畅通切回）、默认折叠的未来 12 小时双时区潮汐错峰参考、云端自动同步（`/api/sync` + 7 天离线宽限）、去赞助条，以及 **一键切换 Agent**（本地 JSON / CLI / 网页模板）。
+- **全部功能 100% 免费开放**：顶部栏常驻「圆点 + 负载 %」、不限订阅模型数、1 分钟高频刷新、自动跟随系统语言（中/英双语）、支持“很卡 / 变傻”众包上报、双向原生通知（拥堵切走 + 恢复畅通切回）、未来 12 小时双时区潮汐错峰参考、Mac ↔ Web 双向联动（`modelpulse://`）、无赞助广告，以及 **一键切换 Agent**（本地 JSON / CLI / 网页模板）。
 - **轻量更新检测**：每 24 小时静默检测 GitHub `releases/latest`，发现新版本时在卡片顶部展示可关闭的下载提示条。
 - **开机自启**：设置内接入 macOS 13+ 原生 `SMAppService` 开机自启开关。
 - **首次打开说明（未公证签名）**：如系统提示无法验证开发者，请右键点击 `ModelPulse.app` 选择“打开”，或在终端执行：

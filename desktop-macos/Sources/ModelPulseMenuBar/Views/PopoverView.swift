@@ -26,15 +26,6 @@ struct PopoverView: View {
                 Text("ModelPulse")
                     .font(.system(size: 16, weight: .bold))
                     .foregroundStyle(.primary)
-                if store.isPro {
-                    Text("PRO")
-                        .font(.system(size: 10, weight: .bold))
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 2)
-                        .background(Color.primary)
-                        .foregroundStyle(Color(nsColor: .windowBackgroundColor))
-                        .clipShape(Capsule())
-                }
                 Spacer()
                 if store.isOfflineFallback {
                     Text(AppLocale.t("离线缓存", "Offline"))
@@ -122,12 +113,8 @@ struct PopoverView: View {
                 modelListStack
             }
 
-            // Collapsible 12h Tidal Forecast (Pro only, default collapsed)
+            // Collapsible 12h Tidal Forecast (Free for everyone, default collapsed)
             tidalForecastSection
-
-            if let prompt = store.proPromptMessage {
-                proUpgradeBanner(prompt)
-            }
 
             if let feedback = store.actionFeedback {
                 Text(feedback)
@@ -180,14 +167,7 @@ struct PopoverView: View {
 
                     Spacer()
 
-                    Button(store.isPro ? "Pro 已激活" : "激活 Pro") {
-                        showingSettings = true
-                    }
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
-                    .font(.system(size: 12.5))
-
-                    Button("退出") {
+                    Button(AppLocale.t("退出", "Quit")) {
                         NSApplication.shared.terminate(nil)
                     }
                     .buttonStyle(.plain)

@@ -57,12 +57,11 @@ ModelPulse is a standard Next.js App Router app with zero database dependencies 
 
 ---
 
-## macOS Menu Bar App (`v0.2.0`)
+## macOS Menu Bar App (`v0.2.0` · 100% Free & Open Source)
 
 Download `ModelPulse-macOS.zip` from [GitHub Releases](https://github.com/howell623-lang/ModelPulse/releases/latest), unzip, and drag `ModelPulse.app` into `/Applications`.
 
-- **Free Tier**: Live menu bar status dot, up to 3 subscribed models, 5-minute auto-refresh, crowdsourced `Slow` / `Degraded` reporting, and one-click Mac ↔ Web URL sync (`modelpulse://`).
-- **Pro Tier (License Key)**: Always-on menu bar `dot + load %`, unlimited subscriptions, 1-minute refresh, two-way native notifications (degradation + recovery), collapsible 12-hour dual-timezone off-peak forecast, cloud config sync (`/api/sync` with 7-day offline grace), no sponsor bar, and **One-Click Agent Switching** (local JSON / CLI / web fallback).
+- **All Features Completely Free**: Always-on menu bar `dot + load %`, unlimited model subscriptions, 1-minute auto-refresh, bilingual UI (auto-follows macOS language), crowdsourced `Slow` / `Dumbed` reporting, two-way native notifications (degradation + recovery), collapsible 12-hour dual-timezone off-peak forecast, Mac ↔ Web URL sync (`modelpulse://`), no ads, and **One-Click Agent Switching** (local JSON / CLI / web fallback).
 - **Lightweight Update Check**: Checks GitHub `releases/latest` every 24h and shows a dismissible banner when a newer version is available.
 - **Launch at Login**: Native macOS 13+ `SMAppService` toggle in Settings.
 - **First-launch note (unnotarized app)**: Right-click `ModelPulse.app` → **Open**, or run:

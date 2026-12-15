@@ -131,7 +131,7 @@ export const UI_TEXT: Record<Lang, UiDictionary> = {
     manifestoUrl: 'https://github.com/howell623-lang/ModelPulse/blob/main/docs/manifesto/MANIFESTO.zh-CN.md',
     enableNotif: '开启拥堵提醒',
     proSynced: 'Pro 已同步',
-    desktopPro: '桌面版 / Pro',
+    desktopPro: 'macOS 桌面版',
     switchAlertTitle: '切换提醒：',
     switchTo: '切到',
     decisionTitle: '当前实时决策',
@@ -165,7 +165,7 @@ export const UI_TEXT: Record<Lang, UiDictionary> = {
     reportedDegraded: '已上报变傻 +1',
     networkError: '网络异常',
     footerDefault: 'ModelPulse · 零账号、零 API Key 的实时 AI 订阅路况与智力看板',
-    footerAction: '查看桌面版 & Pro 预览 →',
+    footerAction: '下载 macOS 免费版 →',
     sponsorPrefix: '赞助',
     evidenceFallback: '基于近期负载、官方状态与公开社区信号估算',
     topPickText: (rec, backup) =>
@@ -186,9 +186,9 @@ export const UI_TEXT: Record<Lang, UiDictionary> = {
       done: (n) => `完成 (${n})`,
     },
     proModal: {
-      title: 'ModelPulse 桌面菜单栏版（Free / Pro）',
+      title: 'ModelPulse macOS 菜单栏客户端（完全免费）',
       close: '关闭',
-      freeTitle: '桌面免费版（Free）',
+      freeTitle: '全部功能 100% 免费开源',
       freeItems: [
         '顶部菜单栏实时状态圆点 + 弹出卡片查看负载与智力状态',
         '最多订阅 3 个常用模型，5 分钟自动刷新，支持众包“很卡/变傻”上报',
@@ -226,7 +226,7 @@ export const UI_TEXT: Record<Lang, UiDictionary> = {
     manifestoUrl: 'https://github.com/howell623-lang/ModelPulse/blob/main/MANIFESTO.md',
     enableNotif: 'Enable Alerts',
     proSynced: 'Pro Synced',
-    desktopPro: 'macOS App / Pro',
+    desktopPro: 'macOS App',
     switchAlertTitle: 'Switch Alert: ',
     switchTo: 'Switch to',
     decisionTitle: 'LIVE DECISION',
@@ -260,7 +260,7 @@ export const UI_TEXT: Record<Lang, UiDictionary> = {
     reportedDegraded: 'Reported Dumbed +1',
     networkError: 'Network error',
     footerDefault: 'ModelPulse · Login-free, zero-API-key AI speed & intelligence monitor',
-    footerAction: 'macOS App & Pro →',
+    footerAction: 'Download macOS App (Free) →',
     sponsorPrefix: 'Sponsor',
     evidenceFallback: 'Estimated from live load, official status, and public community signals',
     topPickText: (rec, backup) =>
@@ -281,9 +281,9 @@ export const UI_TEXT: Record<Lang, UiDictionary> = {
       done: (n) => `Done (${n})`,
     },
     proModal: {
-      title: 'ModelPulse for macOS (Free / Pro)',
+      title: 'ModelPulse for macOS (100% Free)',
       close: 'Close',
-      freeTitle: 'macOS Free',
+      freeTitle: 'All Features Free & Open Source',
       freeItems: [
         'Live menu bar status dot + popover with load % and intelligence badges',
         'Up to 3 subscribed models, 5-min auto-refresh, crowdsourced Slow/Dumbed reports',
@@ -321,7 +321,7 @@ export const UI_TEXT: Record<Lang, UiDictionary> = {
     manifestoUrl: 'https://github.com/howell623-lang/ModelPulse/blob/main/docs/manifesto/MANIFESTO.ja.md',
     enableNotif: '通知を有効化',
     proSynced: 'Pro 同期中',
-    desktopPro: 'macOS版 / Pro',
+    desktopPro: 'macOS版（無料）',
     switchAlertTitle: '切替アラート：',
     switchTo: '切替先',
     decisionTitle: 'リアルタイム推奨',
@@ -355,7 +355,7 @@ export const UI_TEXT: Record<Lang, UiDictionary> = {
     reportedDegraded: '劣化報告 +1',
     networkError: '通信エラー',
     footerDefault: 'ModelPulse · ログイン不要・APIキー不要のAI負荷＆知性モニター',
-    footerAction: 'macOS版 & Pro →',
+    footerAction: 'macOS 無料版をダウンロード →',
     sponsorPrefix: 'スポンサー',
     evidenceFallback: '負荷・公式ステータス・公開コミュニティ情報から推定',
     topPickText: (rec, backup) =>
@@ -376,9 +376,9 @@ export const UI_TEXT: Record<Lang, UiDictionary> = {
       done: (n) => `完了 (${n})`,
     },
     proModal: {
-      title: 'ModelPulse macOS メニューバー版（Free / Pro）',
+      title: 'ModelPulse macOS メニューバー版（完全無料）',
       close: '閉じる',
-      freeTitle: '無料版（Free）',
+      freeTitle: '全機能 100% 無料・オープンソース',
       freeItems: [
         'メニューバーに状態ドット常駐＋ポップオーバーで負荷と知性状態を表示',
         '最大3モデル購読・5分自動更新・遅延/劣化報告に対応',
@@ -416,7 +416,7 @@ export const UI_TEXT: Record<Lang, UiDictionary> = {
     manifestoUrl: 'https://github.com/howell623-lang/ModelPulse/blob/main/docs/manifesto/MANIFESTO.ko.md',
     enableNotif: '알림 켜기',
     proSynced: 'Pro 동기화됨',
-    desktopPro: 'macOS 앱 / Pro',
+    desktopPro: 'macOS 앱 (무료)',
     switchAlertTitle: '전환 알림: ',
     switchTo: '전환',
     decisionTitle: '실시간 추천',
@@ -450,7 +450,7 @@ export const UI_TEXT: Record<Lang, UiDictionary> = {
     reportedDegraded: '저하 제보 +1',
     networkError: '네트워크 오류',
     footerDefault: 'ModelPulse · 로그인·API 키 없는 실시간 AI 부하 & 지능 모니터',
-    footerAction: 'macOS 앱 & Pro →',
+    footerAction: 'macOS 무료 앱 다운로드 →',
     sponsorPrefix: '스폰서',
     evidenceFallback: '실시간 부하, 공식 상태 및 커뮤니티 신호 기반 추정',
     topPickText: (rec, backup) =>
@@ -471,9 +471,9 @@ export const UI_TEXT: Record<Lang, UiDictionary> = {
       done: (n) => `완료 (${n})`,
     },
     proModal: {
-      title: 'ModelPulse macOS 메뉴바 앱 (Free / Pro)',
+      title: 'ModelPulse macOS 메뉴바 앱 (100% 무료)',
       close: '닫기',
-      freeTitle: '무료 버전 (Free)',
+      freeTitle: '모든 기능 100% 무료 · 오픈소스',
       freeItems: [
         '메뉴바 상태 점 표시 + 팝오버에서 부하 및 지능 상태 확인',
         '최대 3개 모델 구독, 5분 자동 갱신, 느림/저하 제보 지원',
@@ -511,7 +511,7 @@ export const UI_TEXT: Record<Lang, UiDictionary> = {
     manifestoUrl: 'https://github.com/howell623-lang/ModelPulse/blob/main/docs/manifesto/MANIFESTO.es.md',
     enableNotif: 'Activar alertas',
     proSynced: 'Pro sincronizado',
-    desktopPro: 'App macOS / Pro',
+    desktopPro: 'App macOS (Gratis)',
     switchAlertTitle: 'Alerta de cambio: ',
     switchTo: 'Cambiar a',
     decisionTitle: 'DECISIÓN EN VIVO',
@@ -545,7 +545,7 @@ export const UI_TEXT: Record<Lang, UiDictionary> = {
     reportedDegraded: 'Degradado +1',
     networkError: 'Error de red',
     footerDefault: 'ModelPulse · Monitor de IA sin cuenta ni API key',
-    footerAction: 'App macOS & Pro →',
+    footerAction: 'Descargar App macOS Gratis →',
     sponsorPrefix: 'Patrocinador',
     evidenceFallback: 'Estimado según carga, estado oficial y comunidad',
     topPickText: (rec, backup) =>
@@ -566,9 +566,9 @@ export const UI_TEXT: Record<Lang, UiDictionary> = {
       done: (n) => `Listo (${n})`,
     },
     proModal: {
-      title: 'ModelPulse para macOS (Free / Pro)',
+      title: 'ModelPulse para macOS (100% Gratis)',
       close: 'Cerrar',
-      freeTitle: 'macOS Gratis',
+      freeTitle: 'Todas las funciones gratis y open source',
       freeItems: [
         'Punto de estado en la barra superior + panel de carga e inteligencia',
         'Hasta 3 modelos, actualización cada 5 min y reportes comunitarios',
@@ -606,7 +606,7 @@ export const UI_TEXT: Record<Lang, UiDictionary> = {
     manifestoUrl: 'https://github.com/howell623-lang/ModelPulse/blob/main/docs/manifesto/MANIFESTO.fr.md',
     enableNotif: 'Activer alertes',
     proSynced: 'Pro synchronisé',
-    desktopPro: 'App macOS / Pro',
+    desktopPro: 'App macOS (Gratuit)',
     switchAlertTitle: 'Alerte bascule : ',
     switchTo: 'Passer à',
     decisionTitle: 'DÉCISION EN DIRECT',
@@ -640,7 +640,7 @@ export const UI_TEXT: Record<Lang, UiDictionary> = {
     reportedDegraded: 'Dégradé +1',
     networkError: 'Erreur réseau',
     footerDefault: 'ModelPulse · Moniteur IA sans compte ni clé API',
-    footerAction: 'App macOS & Pro →',
+    footerAction: 'Télécharger App macOS Gratuit →',
     sponsorPrefix: 'Sponsor',
     evidenceFallback: 'Estimé selon la charge, le statut officiel et la communauté',
     topPickText: (rec, backup) =>
@@ -661,9 +661,9 @@ export const UI_TEXT: Record<Lang, UiDictionary> = {
       done: (n) => `Terminé (${n})`,
     },
     proModal: {
-      title: 'ModelPulse pour macOS (Free / Pro)',
+      title: 'ModelPulse pour macOS (100% Gratuit)',
       close: 'Fermer',
-      freeTitle: 'macOS Gratuit',
+      freeTitle: 'Toutes les fonctionnalités gratuites & open source',
       freeItems: [
         'Point de statut dans la barre de menus + charge et intelligence',
         "Jusqu'à 3 modèles, actualisation 5 min et signalements communautaires",

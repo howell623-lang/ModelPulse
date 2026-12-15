@@ -496,13 +496,9 @@ export default function HomePage() {
           <button
             type="button"
             onClick={() => setProModalOpen(true)}
-            className={`rounded-lg border px-3 py-1.5 text-xs font-medium shadow-2xs transition ${
-              proLicenseKey
-                ? 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
-                : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
-            }`}
+            className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 shadow-2xs transition hover:bg-slate-50"
           >
-            {proLicenseKey ? t.proSynced : t.desktopPro}
+            {t.desktopPro}
           </button>
         </div>
       </header>
@@ -675,9 +671,6 @@ export default function HomePage() {
         open={proModalOpen}
         lang={lang}
         onClose={() => setProModalOpen(false)}
-        proLicenseKey={proLicenseKey}
-        onLicenseActivated={handleLicenseActivated}
-        onLicenseDeactivated={handleLicenseDeactivated}
       />
     </main>
   );
